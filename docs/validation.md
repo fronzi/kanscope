@@ -1,7 +1,7 @@
 # Validation and limits
 
 All studies below were run on 2026-11-29/30 with the code that became kanscope 0.1.0.dev0 (then named kanlib).
-Hypotheses were written before the runs ("pre-registered") unless marked post-hoc. Negative results are listed.
+Hypotheses were written before the runs ("pre-specified") unless marked post-hoc. They were not deposited with an independent timestamp, so they are not pre-specified in the formal sense. Negative results are listed.
 The full records (protocols, per-run JSON, logs, figures) are kept in the author's research archive.
 
 ## Synthetic benchmarks with known answers
@@ -22,7 +22,7 @@ The full records (protocols, per-run JSON, logs, figures) are kept in the author
 ## Real data (matminer `elastic_tensor_2015`, 1,181 compounds, DFT)
 | study | result |
 |---|---|
-| Poisson ratio from K and G (exact law known) | law recovered with correct coefficients in 4/5 seeds; 1 seed converged poorly and was flagged "approximate" (pre-registered 5/5: **not supported**) |
+| Poisson ratio from K and G (exact law known) | law recovered with correct coefficients in 4/5 seeds; 1 seed converged poorly and was flagged "approximate" (pre-specified 5/5: **not supported**) |
 | Bulk modulus from six descriptors | accuracy equal to gradient boosting; product-measure Sobol indices **not reproducible** across seeds (sd up to 0.12) |
 | Same, joint-distribution indices, 5 splits × 5 seeds | main-effect index reproducible (sd ≤ 0.007); independent total index sd ≤ 0.015 except one input (0.042, **not supported** for that input) |
 | Symbolic posterior on that model | "undetermined" for all input edges (weakly identified model) |
@@ -34,4 +34,3 @@ The full records (protocols, per-run JSON, logs, figures) are kept in the author
 - `local_identifiability`: excess 0 is local identifiability up to gauge, not uniqueness.
 - Laplace posterior and symbolic posterior: local to one solution, conditional on the other edges, limited to the
   form library; a label means "indistinguishable from this form on the data range".
-- Proofs in `docs/theory/` are not yet independently verified by a human.
