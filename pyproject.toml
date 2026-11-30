@@ -23,6 +23,13 @@ classifiers = [
 ]
 dependencies = ["torch>=2.0", "numpy>=1.24", "scipy>=1.10", "matplotlib>=3.7", "sympy>=1.12"]
 
+[project.urls]
+Homepage = "https://github.com/fronzi/kanscope"
+Repository = "https://github.com/fronzi/kanscope"
+Documentation = "https://github.com/fronzi/kanscope/tree/main/docs"
+Changelog = "https://github.com/fronzi/kanscope/blob/main/CHANGELOG.md"
+DOI = "https://doi.org/10.5281/zenodo.24672421"
+
 [project.optional-dependencies]
 dev = ["pytest>=7", "build", "twine"]
 bench = ["scikit-learn>=1.3"]
