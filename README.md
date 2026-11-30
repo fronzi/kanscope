@@ -1,0 +1,73 @@
+# kanscope
+
+Interpretability with guarantees for Kolmogorov–Arnold networks (KANs).
+
+A trained KAN can be written in infinitely many equivalent ways (constants can move between edges, hidden nodes can
+be rescaled and reordered), and different training runs can land in different solutions. Reading the edge
+functions of one run "as they are" is therefore not a reliable explanation. kanscope provides tools that say what
+is actually determined by the model and the data:
+
+| tool | what it answers |
+|---|---|
+| `canonicalize` | one standard form per model: equivalent parametrisations become identical |
+| `local_identifiability`, `architecture_certificate` | are the edges determined by the data, and if not, why |
+| `sobol`, `sobol_dependent` | how much of the output variance each input explains (exact for depth ≤ 2 polynomial KANs with independent inputs; nearest-neighbour estimates under the joint data distribution) |
+| `basins` | do different seeds find the same solution, and what does each solution say |
+| `pi_groups`, `DimensionalKAN`, `homogeneity_residual` | dimensional analysis: models that respect units by construction, and a units check for any model |
+| `symbolic_posterior` | probability of each symbolic form (sin, exp, …, "absent", "unknown") for every edge |
+| `kanscope.viz` | publication figures in two themes, with data and caveat files |
+
+Status: alpha (0.1.0.dev0). Developed with AI assistance (see "How this was built").
+
+## Install
+
+```bash
+pip install kanscope
+```
+
+(Not yet on PyPI. From a clone: `pip install -e .`)
+
+## Quick start
+
+```python
+import numpy as np, torch
+import kanscope as ks
+
+torch.set_default_dtype(torch.float64)
+X = torch.rand(2000, 3) * 2 - 1
+y = torch.exp(torch.sin(np.pi * X[:, 0]) + X[:, 1] ** 2)       # x3 is irrelevant
+box = (-torch.ones(3), torch.ones(3))
+
+model = ks.KAN([3, 1, 1], K=8, seed=0, domain=box)
+ks.fit(model, X, y, steps=3000, support=box)
+
+print(ks.local_identifiability(model, X).summary())            # is the explanation determined?
+print(ks.sobol(model).summary(["x1", "x2", "x3"]))             # exact Sobol indices
+lp, forms = ks.symbolic_posterior(model, X, y)                 # symbolic form of each edge
+for edge in forms.values():
+    print(edge.summary(top=2))
+```
+
+Output of `examples/quickstart.py` (abridged): Sobol total indices 0.814, 0.259, 0.000 (true values 0.816, 0.262, 0);
+inner edges `1.302*sin(3.139*x + ...)` and `1.311*x**2 + ...` with probability ≥ 0.98; x3 edge "absent" (0.995);
+outer edge `exp` (0.60) with `tanh` as the alternative (0.35).
+
+## What it does not do
+
+Read [docs/validation.md](docs/validation.md) before relying on a result. In short:
+- Exact Sobol indices assume independent inputs and a polynomial KAN of depth ≤ 2. For correlated real data use
+  `sobol_dependent` (an estimator with a neighbourhood-size bias).
+- A symbolic label means "indistinguishable from this form on the data range", not "is this form".
+- Zero excess in `local_identifiability` is local: different seeds can still give different explanations
+  (use `basins`).
+- The Laplace posterior behind `symbolic_posterior` is local to one solution.
+
+## How this was built
+
+The code, tests and the theory note in `docs/theory/` were written with the assistance of Claude (Anthropic),
+under the direction of the author, and validated by automated tests and pre-registered numerical studies.
+The proofs in the theory note have not yet been independently verified by a human.
+
+## Licence and citation
+
+BSD-3-Clause, see [LICENSE](LICENSE). To cite, see [CITATION.cff](CITATION.cff).
