@@ -1,6 +1,6 @@
 # kanscope
 
-Interpretability with guarantees for Kolmogorov–Arnold networks (KANs).
+**Gauge-invariant interpretability of Kolmogorov–Arnold networks (KANs).**
 
 A trained KAN can be written in infinitely many equivalent ways (constants can move between edges, hidden nodes can
 be rescaled and reordered), and different training runs can land in different solutions. Reading the edge

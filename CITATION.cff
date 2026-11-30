@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "kanscope: interpretability with guarantees for Kolmogorov-Arnold networks"
+title: "kanscope: gauge-invariant interpretability of Kolmogorov-Arnold networks"
 type: software
 authors:
   - family-names: Fronzi

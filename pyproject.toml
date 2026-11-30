@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kanscope"
 dynamic = ["version"]
-description = "Interpretability with guarantees for Kolmogorov-Arnold networks: canonical form, identifiability, exact Sobol indices, solution basins, units, symbolic forms with uncertainty"
+description = "Gauge-invariant interpretability of Kolmogorov-Arnold networks: canonical form, identifiability, exact Sobol indices, solution basins, units, symbolic forms with uncertainty"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "BSD-3-Clause"
