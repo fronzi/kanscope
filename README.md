@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/kanscope_logo_800.png" alt="kanscope" width="560">
+  <img src="https://raw.githubusercontent.com/fronzi/kanscope/v0.1.0/docs/assets/kanscope_logo_800.png" alt="kanscope" width="560">
 </p>
 
 # kanscope
@@ -58,7 +58,7 @@ outer edge `exp` (0.60) with `tanh` as the alternative (0.35).
 
 ## What it does not do
 
-Read [docs/validation.md](docs/validation.md) before relying on a result. In short:
+Read [docs/validation.md](https://github.com/fronzi/kanscope/blob/main/docs/validation.md) before relying on a result. In short:
 - Exact Sobol indices assume independent inputs and a polynomial KAN of depth ≤ 2. For correlated real data use
   `sobol_dependent` (a nearest-neighbour estimate that depends on the neighbourhood size).
 - A symbolic label means "indistinguishable from this form on the data range", not "is this form".
@@ -84,4 +84,4 @@ under the direction of the author, and validated by automated tests and pre-spec
 
 ## Licence and citation
 
-BSD-3-Clause, see [LICENSE](LICENSE). To cite, see [CITATION.cff](CITATION.cff).
+BSD-3-Clause, see [LICENSE](https://github.com/fronzi/kanscope/blob/main/LICENSE). To cite, see [CITATION.cff](https://github.com/fronzi/kanscope/blob/main/CITATION.cff).
