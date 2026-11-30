@@ -3,8 +3,9 @@
 What the data say about an edge is its coefficient vector c_hat (K numbers) and the Laplace covariance Sigma_c
 (kanscope.laplace, gauge quotient, canonical gauge). The constant component of an edge is not identifiable (constant
 redistribution), so everything is done in the (K-1)-dimensional space R c orthogonal to the constant.
-Model discrepancy: the edge equals the form up to an RMS discrepancy tau on the training inputs, added in
-coefficient space as tau^2 G^-1 (G = B^T B / N) and integrated out with a log-uniform prior. Without it the
+Model discrepancy: the edge equals the form up to a discrepancy added in coefficient space as tau^2 G^-1
+(G = B^T B / N; tau is a per-coefficient scale, the expected RMS discrepancy on the training inputs is about
+sqrt(K - 1) tau, not tau) and integrated out with a log-uniform prior. Without it the
 noise-only Laplace covariance rejects every form, because the KAN's approximation error (and compensation between
 edges) is much larger than the noise-induced uncertainty of the coefficients.
 A candidate form M is phi(x) = a g(b u + c) (+ constant), with u = (x - mean) / sd the standardised edge input on the
@@ -146,7 +147,8 @@ def edge_forms(lp: LaplacePosterior, l: int, j: int, i: int, forms=None, prior=N
     """Posterior over symbolic forms of canonical edge (l, j, i) (see module docstring).
 
     Coefficient-space likelihood with model discrepancy: R c_hat ~ N(R c(theta), R Sigma_c R^T + tau^2 R G^-1 R^T),
-    G = B^T B / N, i.e. the edge equals the form up to an RMS discrepancy tau on the training inputs (KAN
+    G = B^T B / N, i.e. the edge equals the form up to a discrepancy of per-coefficient scale tau (expected RMS on
+    the training inputs about sqrt(K - 1) tau; KAN
     approximation error, compensation between edges). tau is integrated out with a log-uniform prior on
     [tau_range[0], tau_max] x s_node (grid of n_tau points); theta by Laplace at each tau.
 

@@ -21,7 +21,7 @@ is actually determined by the model and the data:
 | `symbolic_posterior` | probability of each symbolic form (sin, exp, …, "absent", "unknown") for every edge |
 | `kanscope.viz` | publication figures in two themes, with data and caveat files |
 
-Status: alpha (0.1.0.dev0). Developed with AI assistance (see "How this was built").
+Status: alpha (0.1.0). Developed with AI assistance (see "How this was built").
 
 ## Install
 
@@ -60,7 +60,7 @@ outer edge `exp` (0.60) with `tanh` as the alternative (0.35).
 
 Read [docs/validation.md](docs/validation.md) before relying on a result. In short:
 - Exact Sobol indices assume independent inputs and a polynomial KAN of depth ≤ 2. For correlated real data use
-  `sobol_dependent` (an estimator with a neighbourhood-size bias).
+  `sobol_dependent` (a nearest-neighbour estimate that depends on the neighbourhood size).
 - A symbolic label means "indistinguishable from this form on the data range", not "is this form".
 - Zero excess in `local_identifiability` is local: different seeds can still give different explanations
   (use `basins`).

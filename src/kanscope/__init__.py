@@ -1,6 +1,6 @@
 """kan-lib: interpretable Kolmogorov-Arnold networks for science (pre-alpha)."""
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0"
 
 from .basis import BSpline, Chebyshev, Legendre, make_basis
 from .layers import KANLayer
