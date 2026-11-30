@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "kanscope: interpretability with guarantees for Kolmogorov-Arnold networks"
+type: software
+authors:
+  - family-names: Fronzi
+    given-names: Marco
+version: 0.1.0.dev0
+date-released: 2026-11-30
+license: BSD-3-Clause
+keywords: [Kolmogorov-Arnold networks, interpretability, sensitivity analysis, symbolic regression]
