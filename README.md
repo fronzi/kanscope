@@ -62,6 +62,17 @@ Read [docs/validation.md](docs/validation.md) before relying on a result. In sho
   (use `basins`).
 - The Laplace posterior behind `symbolic_posterior` is local to one solution.
 
+## Related work
+
+kanscope builds on, and should be read together with, the following work (see `docs/related-work.md` for what each
+covers): the scale and shift non-identifiability of two-layer KAN components (Liu, Chatzi, Lai, arXiv:2509.19830);
+exact functional ANOVA of boosted Kolmogorov–Arnold units on a grid (Cheon, Joo, Lee, arXiv:2611.25942);
+nearest-neighbour estimation of variance-based indices with dependent inputs (Broto, Bachoc, Depecker,
+arXiv:1812.09168); reparametrisation-invariant Laplace approximations (Roy et al., arXiv:2406.03334; Pal, Rai,
+arXiv:2611.12031); clustering of equally good models by their explanations (Zuin, Veloso, arXiv:2509.09073).
+What is specific to kanscope is the combination for KANs of any depth, the closed-form (grid-free) Sobol indices
+for polynomial edges, the per-edge symbolic posterior, and the pre-registered validation.
+
 ## How this was built
 
 The code, tests and the theory note in `docs/theory/` were written with the assistance of Claude (Anthropic),
