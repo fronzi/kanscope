@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/kanscope_logo_800.png" alt="kanscope" width="560">
+</p>
+
 # kanscope
 
 **Gauge-invariant interpretability of Kolmogorov–Arnold networks (KANs).**
