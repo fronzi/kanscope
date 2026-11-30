@@ -1,3 +1,19 @@
+> **Errata (2026-11-30, after external review).**
+> 1. Conjecture C1 is false: the architecture [2,1,2,1] at K = 4 has generic excess 1. It is the counting defect of the
+>    sub-network [1,2,1] behind the width-one layer.
+> 2. Conjecture C3 is false as stated: outer edges exp with inner edges log give a continuous mixing of the hidden nodes
+>    that is not in the gauge group.
+> 3. At K = 3 the quadratic mixing does not explain every case: [1,2,1] has excess 2 (counting defect).
+> 4. A constant hidden node does not necessarily reduce the orbit dimension.
+> 5. The canonical section is smooth only where the sign statistic Corr(x_j, f) is non-zero and the ordering scores are
+>    distinct; with the fallback statistics the representative can jump.
+> 6. The knot theorem for B-splines is a statement about functions on an interval; a finite sample needs enough
+>    distinct values in every knot interval.
+> 7. Operation (ii) has two forms: with fixed domain maps (coefficients change; polynomial bases, no clamping) and with
+>    changed domain maps (every basis). Jacobians, ranks and covariances refer to the first.
+>
+> The statements below are kept as first written. The corrected text is in the supplement of the article.
+
 > **Status (2026-11-30):** this note was produced with AI assistance and checked numerically (see the tests).
 
 # Gauge symmetries and identifiability of KANs with polynomial and B-spline edges

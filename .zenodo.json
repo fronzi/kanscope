@@ -1,0 +1,20 @@
+{
+  "title": "kanscope: gauge-invariant interpretability of Kolmogorov-Arnold networks",
+  "upload_type": "software",
+  "description": "Python library for the interpretation of Kolmogorov-Arnold networks: canonical form under the gauge group, identifiability diagnostics with an exact modular certificate, closed-form Sobol indices, solution basins of seed ensembles, dimensional analysis, and a posterior over symbolic forms.",
+  "creators": [
+    {
+      "name": "Fronzi, Marco",
+      "orcid": "0000-0001-7855-9216"
+    }
+  ],
+  "license": "BSD-3-Clause",
+  "access_right": "open",
+  "keywords": [
+    "Kolmogorov-Arnold networks",
+    "interpretability",
+    "identifiability",
+    "sensitivity analysis",
+    "symbolic regression"
+  ]
+}

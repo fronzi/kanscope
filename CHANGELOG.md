@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.1.0.dev0 (unreleased)
+## 0.1.0 (2026-11-30)
+First release.
+
+Theory corrections after external review (see the errata at the top of `docs/theory/gauge-identifiability.md`):
+two conjectures withdrawn (C1, C3), the canonical-section and knot theorems restricted, and the discrepancy scale
+`tau` of the symbolic posterior documented as a per-coefficient scale (expected RMS about sqrt(K-1) tau). No
+numerical result changed.
+
 First packaged version. Canonical form and gauge tools, identifiability diagnostics and architecture certificate,
 exact and dependent-input Sobol indices, solution basins, dimensional analysis, Laplace posterior and symbolic-form
 posterior, pykan importer, publication figures.
