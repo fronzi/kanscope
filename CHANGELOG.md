@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- `fit`: detach the loss before converting it to a float (removes a warning with recent PyTorch).
+- Tested from PyPI with NumPy 2.2 and PyTorch 2.14 (120 passed, 1 skipped: pykan not installed).
+
 ## 0.1.0 (2026-11-30)
 First release.
 

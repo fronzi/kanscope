@@ -29,7 +29,7 @@ Status: alpha (0.1.0). Archived on Zenodo: [10.5281/zenodo.24672421](https://doi
 pip install kanscope
 ```
 
-(Not yet on PyPI. From a clone: `pip install -e .`)
+From a clone, for development: `pip install -e .[dev]`
 
 ## Quick start
 

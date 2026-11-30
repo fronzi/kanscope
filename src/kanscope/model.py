@@ -147,7 +147,7 @@ def fit(model: KAN, X, y, steps: int = 3000, lr: float = 1e-2, refresh_every: in
         loss.backward()
         opt.step()
         sched.step()
-        hist.append(float(loss))
+        hist.append(float(loss.detach()))
         last_refresh = (not refresh_every) or it >= refresh_until * steps
         if val is not None and last_refresh and (it % val_every == 0 or it == steps - 1):
             with torch.no_grad():
