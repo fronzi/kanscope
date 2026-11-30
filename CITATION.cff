@@ -7,6 +7,7 @@ authors:
     given-names: Marco
     orcid: "https://orcid.org/0000-0001-7855-9216"
 version: 0.1.0
+doi: 10.5281/zenodo.24672421
 date-released: 2026-11-30
 license: BSD-3-Clause
 keywords: [Kolmogorov-Arnold networks, interpretability, sensitivity analysis, symbolic regression]
