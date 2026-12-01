@@ -120,19 +120,21 @@ def _conv1(a, b, C):
     return np.array([sum(C[r, k] * a[k] * b[r - k] for k in range(r + 1)) for r in range(R + 1)])
 
 
-def _conv2(A, B, C):
-    """Bivariate moments of (X1+Y1, X2+Y2), (X1,X2) independent of (Y1,Y2); arrays (R+1, R+1)."""
+def _factorials(R):
+    return np.array([math.factorial(i) for i in range(R + 1)], dtype=float)
+
+
+def _conv2(A, B, C=None):
+    """Bivariate moments of (X1+Y1, X2+Y2), (X1,X2) independent of (Y1,Y2); arrays (R+1, R+1).
+
+    out[r, s] = sum_{a<=r, b<=s} C(r,a) C(s,b) A[a,b] B[r-a, s-b]. Dividing every moment by a! b! turns the binomial
+    weights into a plain 2-D convolution, computed by scipy (exact sums, no FFT), then truncated and rescaled.
+    C (binomial table) is accepted for backward compatibility and not needed."""
+    from scipy.signal import convolve2d
     R = A.shape[0] - 1
-    out = np.zeros_like(A)
-    for r in range(R + 1):
-        for s in range(R + 1):
-            acc = 0.0
-            for a in range(r + 1):
-                ca = C[r, a]
-                for b in range(s + 1):
-                    acc += ca * C[s, b] * A[a, b] * B[r - a, s - b]
-            out[r, s] = acc
-    return out
+    f = _factorials(R)
+    F = np.outer(f, f)
+    return convolve2d(A / F, B / F, mode="full")[: R + 1, : R + 1] * F
 
 
 def _monomial_coeffs(basis, coef):
