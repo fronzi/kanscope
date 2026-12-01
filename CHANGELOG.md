@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (unreleased)
+- User manual in `docs/manual/` (nine chapters, built by running its examples; `tools/build_manual.py`).
+- Note: the penalty `smooth` of `fit` depends on the scale of the target; standardise `y` (manual, chapter 9).
 - `fit`: detach the loss before converting it to a float (removes a warning with recent PyTorch).
 - Tested from PyPI with NumPy 2.2 and PyTorch 2.14 (120 passed, 1 skipped: pykan not installed).
 

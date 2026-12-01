@@ -1,6 +1,6 @@
-"""kan-lib: interpretable Kolmogorov-Arnold networks for science (pre-alpha)."""
+"""kanscope: gauge-invariant interpretability of Kolmogorov-Arnold networks."""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from .basis import BSpline, Chebyshev, Legendre, make_basis
 from .layers import KANLayer
