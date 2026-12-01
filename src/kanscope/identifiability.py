@@ -29,7 +29,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import torch
-from torch.func import functional_call, jacrev
+from torch.func import functional_call, jacfwd, jacrev
 
 from .certificate import ArchitectureCertificate, architecture_certificate
 from .model import KAN
@@ -108,14 +108,25 @@ def _layout(model: KAN):
     return out, off
 
 
-def _jacobian(model: KAN, X):
+def _jacobian(model: KAN, X, mode: str = "auto"):
+    """Jacobian of the stacked outputs (N * n_out rows) with respect to all parameters (P columns).
+
+    mode "fwd" builds it column by column (forward mode), "rev" row by row (reverse mode). Both give the same matrix
+    up to rounding. "auto" uses forward mode when P <= rows / 2: measured on an Apple M1 Pro (N = 2000), forward mode
+    was 2.3-6.8x faster and used less memory up to P = 891, and slightly slower near P = rows."""
     params = {k: v.detach() for k, v in model.named_parameters()}
     names = list(params)
 
     def fn(p):
         return functional_call(model, p, (X,)).reshape(-1)
 
-    J = jacrev(fn)(params)
+    if mode == "auto":
+        n_rows = X.shape[0] * model.layers[-1].d_out
+        n_params = sum(v.numel() for v in params.values())
+        mode = "fwd" if 2 * n_params <= n_rows else "rev"
+    if mode not in ("fwd", "rev"):
+        raise ValueError(f"mode must be 'auto', 'fwd' or 'rev', not {mode!r}")
+    J = (jacfwd if mode == "fwd" else jacrev)(fn)(params)
     return torch.cat([J[k].reshape(J[k].shape[0], -1) for k in names], 1)
 
 
