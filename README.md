@@ -31,6 +31,8 @@ pip install kanscope
 
 From a clone, for development: `pip install -e .[dev]`
 
+**User manual with runnable examples:** [docs/manual](https://github.com/fronzi/kanscope/blob/main/docs/manual/README.md)
+
 ## Quick start
 
 ```python
