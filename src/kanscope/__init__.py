@@ -8,6 +8,7 @@ from .model import KAN, curvature_matrix, fit
 from .gauge import CanonicalReport, affine_node, canonicalize, permute_nodes, random_gauge, shift_constants
 from .explain import StabilityReport, input_importance, stability, variance_shares
 from .identifiability import IdentifiabilityReport, gauge_basis, gauge_dimension, local_identifiability, local_rank
+from .convergence import ConvergenceReport, PolishReport, convergence, polish
 from .certificate import ArchitectureCertificate, architecture_certificate
 from .interop import ImportReport, from_pykan
 from .basins import Basin, BasinReport, basins

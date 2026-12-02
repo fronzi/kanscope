@@ -29,7 +29,7 @@ torch.set_default_dtype(torch.float64)
 | 6 | [Formulas for the edges](06_symbolic.md) | get a formula for each edge, with its probability |
 | 7 | [Units of measure](07_units.md) | build models that respect physical units |
 | 8 | [Models trained with pykan](08_pykan.md) | import a pykan model |
-| 9 | [Limits and common mistakes](09_limits.md) | avoid the traps, and know what each tool cannot say |
+| 9 | [Limits and common mistakes](09_limits.md) | handle noise, check that training converged, know what each tool cannot say |
 
 ## A suggested workflow
 

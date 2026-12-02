@@ -3,15 +3,19 @@
 ## 0.1.1 (unreleased)
 - User manual in `docs/manual/` (nine chapters, built by running its examples; `tools/build_manual.py`).
 - Note: the penalty `smooth` of `fit` depends on the scale of the target; standardise `y` (manual, chapter 9).
-- Faster Jacobian (`local_identifiability`, `laplace_posterior`): forward-mode automatic differentiation when the
-  model has at most half as many parameters as data rows, reverse mode otherwise. 2.4-20x faster on the models
-  tested; same matrix to 2e-14, same rank and excess in every case tested.
+- New `convergence(model, X, y)`: says whether the training reached a stationary point (fraction of the squared
+  residual that a linearised step would remove). New `polish(model, X, y)`: finishes a training run by
+  Levenberg-Marquardt (opt-in; `fit` is unchanged). On a problem that is linear in the parameters all seeds reach the
+  same function. On noisy data use it with `smooth` and `val`: without them it fits the noise.
+- Analytic Jacobian (`local_identifiability`, `laplace_posterior`, `convergence`): chain rule through the layers
+  instead of generic automatic differentiation. Same matrix to 2e-14, same rank and excess in every case tested;
+  0.016 s instead of 6.8 s and a few MB instead of 3.3 GB for a [10,5,1] model with 2000 points.
 - Faster closed-form Sobol indices: the bivariate moment convolution is computed as a 2-D convolution of
   factorial-scaled moments (scipy) instead of nested Python loops. 5-7x faster; agrees with exact rational
   arithmetic to 1e-14 (relative to the largest entry) for moment orders 0-20.
-- New tests: `tests/test_speedups.py`.
-- Known issue (not changed): `sobol(method="quadrature")` does not check the grid size when the method is forced,
-  and can try to allocate a huge array for many inputs.
+- New tests: `tests/test_speedups.py`, `tests/test_convergence.py`.
+- `sobol(method="quadrature")` now refuses a tensor grid larger than `max_grid` (it used to try to allocate it).
+- `sobol` warns when the outer edges have degree above 15: the closed form then loses digits (about 1e-7 at degree 20).
 - `fit`: detach the loss before converting it to a float (removes a warning with recent PyTorch).
 - Tested from PyPI with NumPy 2.2 and PyTorch 2.14 (120 passed, 1 skipped: pykan not installed).
 
