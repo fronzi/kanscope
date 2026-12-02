@@ -29,7 +29,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import torch
-from torch.func import functional_call, jacfwd, jacrev
+from torch.func import functional_call, jacfwd, jacrev, jvp
 
 from .certificate import ArchitectureCertificate, architecture_certificate
 from .model import KAN
@@ -108,26 +108,45 @@ def _layout(model: KAN):
     return out, off
 
 
-def _jacobian(model: KAN, X, mode: str = "auto"):
+def _jacobian_analytic(model: KAN, X):
+    """Chain rule through the additive layers: d f_o / d c^(l)_jik = (d f_o / d x^(l+1)_j) B_k(t_i), with the node
+    gradients propagated backwards. No graph over rows or parameters: memory is about the size of the result."""
+    with torch.no_grad():
+        N, n_out = X.shape[0], model.layers[-1].d_out
+        hs, h = [], X
+        for L in model.layers:
+            hs.append(h)
+            h = L(h)
+        G = torch.eye(n_out, dtype=h.dtype).expand(N, n_out, n_out)           # d f / d x^(L)
+        blocks = []
+        for l in range(len(model.layers) - 1, -1, -1):
+            L = model.layers[l]
+            B = L.basis(L.t(hs[l]))                                            # (N, d_in, K)
+            JC = torch.einsum("noj,nik->nojik", G, B).reshape(N * n_out, -1)
+            blocks.append(torch.cat([JC, G.reshape(N * n_out, -1)], 1))        # order: coef, bias
+            if l:
+                # phi_ji depends on x_i only: one forward-mode product gives every dphi_ji / dx_i
+                dphi = jvp(L.edges, (hs[l],), (torch.ones_like(hs[l]),))[1]    # (N, d_out, d_in)
+                G = torch.einsum("noj,nji->noi", G, dphi)
+        return torch.cat(blocks[::-1], 1)
+
+
+def _jacobian(model: KAN, X, mode: str = "analytic"):
     """Jacobian of the stacked outputs (N * n_out rows) with respect to all parameters (P columns).
 
-    mode "fwd" builds it column by column (forward mode), "rev" row by row (reverse mode). Both give the same matrix
-    up to rounding. "auto" uses forward mode when P <= rows / 2: measured on an Apple M1 Pro (N = 2000), forward mode
-    was 2.3-6.8x faster and used less memory up to P = 891, and slightly slower near P = rows."""
+    "analytic" (default) uses the layered structure; "fwd" and "rev" are the generic automatic-differentiation
+    versions, kept as independent references for the tests."""
+    if mode == "analytic":
+        return _jacobian_analytic(model, X)
+    if mode not in ("fwd", "rev"):
+        raise ValueError(f"mode must be 'analytic', 'fwd' or 'rev', not {mode!r}")
     params = {k: v.detach() for k, v in model.named_parameters()}
-    names = list(params)
 
     def fn(p):
         return functional_call(model, p, (X,)).reshape(-1)
 
-    if mode == "auto":
-        n_rows = X.shape[0] * model.layers[-1].d_out
-        n_params = sum(v.numel() for v in params.values())
-        mode = "fwd" if 2 * n_params <= n_rows else "rev"
-    if mode not in ("fwd", "rev"):
-        raise ValueError(f"mode must be 'auto', 'fwd' or 'rev', not {mode!r}")
     J = (jacfwd if mode == "fwd" else jacrev)(fn)(params)
-    return torch.cat([J[k].reshape(J[k].shape[0], -1) for k in names], 1)
+    return torch.cat([J[k].reshape(J[k].shape[0], -1) for k in params], 1)
 
 
 def _basis_with_derivative(basis, t):

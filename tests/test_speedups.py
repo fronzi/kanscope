@@ -1,4 +1,4 @@
-"""Checks for the two speed-ups of 0.1.1 (forward-mode Jacobian, vectorised moment convolution).
+"""Checks for the speed-ups of 0.1.1 (analytic Jacobian, vectorised moment convolution).
 
 Both are validations: the reference is exact rational arithmetic (convolution) or the previous algorithm
 (reverse-mode Jacobian), nothing is fitted.
@@ -65,25 +65,27 @@ def _model(widths, basis, seed):
 
 @pytest.mark.parametrize("widths,basis", [
     ([3, 1], "legendre"), ([2, 2, 1], "legendre"), ([3, 2, 1], "chebyshev"), ([3, 2, 1], "bspline"),
-    ([2, 2, 2, 1], "legendre"), ([2, 3, 2], "legendre"),
+    ([2, 2, 2, 1], "legendre"), ([2, 3, 2], "legendre"), ([2, 3, 2, 2], "bspline"),
 ])
-def test_forward_and_reverse_jacobians_agree(widths, basis):
-    m, X = _model(widths, basis, seed=len(widths))
-    J_fwd = _jacobian(m, X, mode="fwd")
+@pytest.mark.parametrize("hidden_domain", [(-3.0, 3.0), (-0.2, 0.2)])     # the second clamps hidden units
+def test_analytic_jacobian_matches_automatic_differentiation(widths, basis, hidden_domain):
+    d = widths[0]
+    kw = {"K": 6} if basis != "bspline" else {"grid": 5}
+    m = kl.KAN(widths, basis=basis, seed=len(widths), domain=(-torch.ones(d), torch.ones(d)),
+               hidden_domain=hidden_domain, init_scale=0.5, **kw)
+    X = torch.rand(300, d, generator=torch.Generator().manual_seed(1)) * 2.4 - 1.2    # some inputs outside the box
+    J = _jacobian(m, X)
     J_rev = _jacobian(m, X, mode="rev")
-    assert J_fwd.shape == J_rev.shape == (len(X) * widths[-1], sum(p.numel() for p in m.parameters()))
-    assert float((J_fwd - J_rev).abs().max()) <= 1e-12 * float(J_rev.abs().max())
-
-
-def test_automatic_jacobian_mode_follows_the_stated_rule(monkeypatch):
-    import kanscope.identifiability as ident
-    used = []
-    monkeypatch.setattr(ident, "jacfwd", lambda f: (used.append("fwd"), torch.func.jacfwd(f))[1])
-    monkeypatch.setattr(ident, "jacrev", lambda f: (used.append("rev"), torch.func.jacrev(f))[1])
-    small, X = _model([3, 2, 1], "legendre", seed=0)      # P = 43, rows = 300: forward mode
-    _jacobian(small, X)
-    big, Xb = _model([4, 30, 1], "legendre", seed=1)       # P = 931 > rows / 2: reverse mode
-    _jacobian(big, Xb)
-    assert used == ["fwd", "rev"]
+    J_fwd = _jacobian(m, X, mode="fwd")
+    assert J.shape == J_rev.shape == (len(X) * widths[-1], sum(p.numel() for p in m.parameters()))
+    scale = float(J_rev.abs().max())
+    assert float((J - J_rev).abs().max()) <= 1e-12 * scale
+    assert float((J_fwd - J_rev).abs().max()) <= 1e-12 * scale
     with pytest.raises(ValueError):
-        _jacobian(small, X, mode="sideways")
+        _jacobian(m, X, mode="sideways")
+
+
+def test_forced_quadrature_refuses_a_grid_that_is_too_large():
+    m = kl.KAN([6, 2, 1], K=8, seed=0)
+    with pytest.raises(ValueError, match="max_grid"):
+        kl.sobol(m, method="quadrature")

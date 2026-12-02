@@ -339,12 +339,19 @@ def sobol(model: KAN, X=None, *, measure: str = "uniform", method: str = "auto",
                 for i, j in combinations(range(n0), 2):
                     s = D2.closed_var([i, j]) / allv - first[:, i] - first[:, j]
                     sec[:, i, j] = sec[:, j, i] = s
+            if D2.R > 15:
+                warns.append(f"outer edges of degree {D2.R}: the closed form loses digits by cancellation (rounding "
+                             "spread about 1e-12 at degree 15 and 1e-7 at degree 20 in our tests); compare with "
+                             "method='quadrature' or use a smaller K if you need more digits")
             return SobolReport(first, total, sec, allv, D2.mean(), measure, "moments", True, None, warns)
 
     if method == "quadrature":
         if measure != "uniform":
             raise ValueError("quadrature is implemented for the uniform measure")
         m = (model.layers[0].basis.K - 1) ** L + 1
+        if m ** n0 > max_grid:
+            raise ValueError(f"quadrature needs a tensor grid of {m}^{n0} = {m ** n0:.3g} points, more than "
+                             f"max_grid = {max_grid}; use method='mc', or raise max_grid if the memory allows")
         Z, w = _nodes(model, None, "uniform", m)
         F = _grid_eval(model, Z)
         with torch.no_grad():

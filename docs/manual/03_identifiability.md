@@ -35,7 +35,7 @@ Output:
 ```text
 P=34  rows=2000  rank=28  dim G0=6  excess=0
 gauge residual=2.2e-17
-identifiability margin=3.526e-04  gap=6.63e+11
+identifiability margin=3.526e-04  gap=8.36e+11
 attribution: architecture=0 data=0 strata=0 unexplained=0
   ! excess 0 proves local identifiability up to gauge only; check seed stability for uniqueness (distinct isolated solutions are possible)
 ```

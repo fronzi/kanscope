@@ -54,8 +54,40 @@ print(f"chosen by validation: smooth = {best[1]}, test nRMSE {nrmse(best[2]):.3f
 #
 # ## Check that the training worked
 #
-# Now and then one seed converges badly. `fit` does not warn you. Always compare the error of each seed with the
-# others before interpreting it; chapter 5 shows the test error of every model.
+# `fit` uses a fixed number of steps and does not tell you whether it arrived. `convergence` does: it measures
+# which fraction of the remaining error one more (linearised) step would remove. Near 0 means the training is
+# finished; near 1 means it stopped half-way. `polish` finishes the job with a second-order method.
+# %%
+import numpy as np
+
+torch.manual_seed(0)
+Xc = torch.rand(2000, 3) * 2 - 1
+yc = torch.exp(torch.sin(np.pi * Xc[:, 0]) + Xc[:, 1] ** 2)          # no noise
+Xc_test = torch.rand(2000, 3) * 2 - 1
+yc_test = torch.exp(torch.sin(np.pi * Xc_test[:, 0]) + Xc_test[:, 1] ** 2)
+boxc = (-torch.ones(3), torch.ones(3))
+
+def test_error(m):
+    with torch.no_grad():
+        return float(((m(Xc_test)[:, 0] - yc_test) ** 2).mean().sqrt() / yc_test.std())
+
+model = ks.KAN([3, 1, 1], K=8, seed=0, domain=boxc)
+ks.fit(model, Xc, yc, steps=3000, support=boxc)
+print(ks.convergence(model, Xc, yc).summary())
+print(f"test nRMSE after fit   : {test_error(model):.4f}")
+
+report = ks.polish(model, Xc, yc, support=boxc)
+print(report.summary())
+print(f"test nRMSE after polish: {test_error(model):.4f}")
+# %% md
+# On clean data the gain is large. **On noisy data it is not**: a better fit of noisy training data means fitting
+# the noise. In our test on a noisy problem, `polish` without protection made the test error worse in 3 seeds out
+# of 5 (in one, from 0.24 to 0.34). With noise, pass the same `smooth` you used in `fit` and a validation set
+# (`val=`); `polish` then keeps the parameters with the lowest validation error, and in that test it left the
+# regularised models unchanged.
+#
+# `convergence` only says that the training stopped at a stationary point. It does not say that the point is a good
+# one, and a model can be useful before it gets there.
 #
 # ## What each tool can and cannot say
 #

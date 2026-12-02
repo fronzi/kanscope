@@ -44,7 +44,7 @@ edge layer 0, node 0 <- input 0  (u = (x - 0.0115) / 0.579)
 
 edge layer 0, node 0 <- input 1  (u = (x - -0.00227) / 0.567)
   P = 0.989  quadratic  1.304*x**2 - 0.001294*x + 3.209e-7   misfit 3.2e-02  tau 5.7e-03
-  P = 0.011  gauss      -11.35*exp(-(9.892e-5 - 0.3475*x)**2)   misfit 4.7e-02  tau 9.1e-03
+  P = 0.011  gauss      -11.35*exp(-(0.3475*x - 9.892e-5)**2)   misfit 4.7e-02  tau 9.1e-03
   P = 0.000  unknown    no library form (discrepancy > tau_max)   misfit 1.0e+00  tau 1.5e-01
   95% credible set: ['quadratic']   status: approximate
 
@@ -141,8 +141,8 @@ Output:
 built-in forms: zero, linear, quadratic, cubic, sin, tanh, gauss, exp, log, sqrt, inverse, abs, quartic, lorentz
 edge layer 0, node 0 <- input 1  (u = (x - -0.00227) / 0.567)
   P = 0.980  quadratic  1.304*x**2 - 0.001294*x + 3.209e-7   misfit 3.2e-02  tau 5.7e-03
-  P = 0.011  gauss      -11.35*exp(-(9.892e-5 - 0.3475*x)**2)   misfit 4.7e-02  tau 9.1e-03
-  P = 0.009  sech       -13.76*sech(0.449838991251445*x - 9.4304994035277e-5)   misfit 5.2e-02  tau 9.1e-03
+  P = 0.011  gauss      -11.35*exp(-(0.3475*x - 9.892e-5)**2)   misfit 4.7e-02  tau 9.1e-03
+  P = 0.009  sech       -13.76*sech(0.449839305599395*x - 9.43233207407036e-5)   misfit 5.2e-02  tau 9.1e-03
   95% credible set: ['quadratic']   status: approximate
 ```
 
