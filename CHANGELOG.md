@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.1 (unreleased)
+## 0.1.1 (2026-12-02)
+Defaults of the functions of 0.1.0 are unchanged, except the two `sobol` items marked below.
+
 - User manual in `docs/manual/` (nine chapters, built by running its examples; `tools/build_manual.py`).
 - Note: the penalty `smooth` of `fit` depends on the scale of the target; standardise `y` (manual, chapter 9).
 - New `convergence(model, X, y)`: says whether the training reached a stationary point (fraction of the squared
@@ -13,6 +15,9 @@
 - Faster closed-form Sobol indices: the bivariate moment convolution is computed as a 2-D convolution of
   factorial-scaled moments (scipy) instead of nested Python loops. 5-7x faster; agrees with exact rational
   arithmetic to 1e-14 (relative to the largest entry) for moment orders 0-20.
+- `edge_forms` / `symbolic_posterior`: new `degenerate="keep" | "merge"` (default "keep"). Fitted forms that imitate
+  a line or a parabola with extreme parameters are listed in `EdgeForms.imitates`; "merge" removes them from the
+  posterior.
 - New tests: `tests/test_speedups.py`, `tests/test_convergence.py`.
 - `sobol(method="quadrature")` now refuses a tensor grid larger than `max_grid` (it used to try to allocate it).
 - `sobol` warns when the outer edges have degree above 15: the closed form then loses digits (about 1e-7 at degree 20).
