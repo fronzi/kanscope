@@ -35,7 +35,9 @@ def variance_shares(model: KAN, X):
 @torch.no_grad()
 def input_importance(model: KAN, X):
     """Path-product importance (n_L, n_0): sum over paths of prod |s| along the path.
-    HEURISTIC but gauge-invariant; not a variance decomposition (exact Sobol indices: v0.2)."""
+    HEURISTIC but gauge-invariant; not a variance decomposition (exact Sobol indices: v0.2).
+    Diagnostic only: on real data it was less reproducible across seeds than Sobol indices, and edges that cancel
+    between hidden nodes inflate it. For relevance use sobol / sobol_dependent or alignment.input_scores."""
     S = [s.abs() for s in variance_shares(model, X)]
     P = S[0]
     for s in S[1:]:

@@ -108,7 +108,9 @@ def curvature_matrix(basis, n: int = 64):
 
 def fit(model: KAN, X, y, steps: int = 3000, lr: float = 1e-2, refresh_every: int | None = 500,
         refresh_until: float | None = None, l2: float = 0.0, verbose: bool = False, support=None,
-        support_margin: float = 0.25, smooth: float = 0.0, val=None, val_every: int = 50):
+        support_margin: float = 0.25, smooth: float = 0.0, val=None, val_every: int = 50,
+        slope: float = 0.0, curvature: float = 0.0, loss=None,
+        penalty_rows: int | None = None):
     """Adam + cosine schedule on MSE. Hidden domains are refreshed every ``refresh_every`` steps
     during the first ``refresh_until`` fraction of training (default 0.5; 0.85 when ``support`` is given, so
     that hidden units stay inside their domains on the whole box at the end: exploratory choice, 3 seeds on the
@@ -116,7 +118,15 @@ def fit(model: KAN, X, y, steps: int = 3000, lr: float = 1e-2, refresh_every: in
     support=(lo, hi): refresh hidden domains to the range over the whole input box (margin ``support_margin``,
     to absorb the drift after the last refresh); see KAN.refresh_domains.
     smooth: weight of the curvature penalty, mean over edges of c^T Omega c (see curvature_matrix); it damps
-    wiggles fitted to noise. val=(Xv, yv): every ``val_every`` steps after the last domain refresh the validation
+    wiggles fitted to noise. It is NOT gauge invariant for depth >= 2.
+    slope, curvature: weights of the gauge-invariant penalties of regularise.py (depth 1-2, polynomial basis).
+    penalty_rows: evaluate slope/curvature on this many rows, redrawn at every step (None: all rows). The penalty
+    stays gauge invariant on any subset; it becomes a noisy estimate, which is cheaper.
+    A warning is issued at the end when more than 1 % of hidden inputs fall outside their domain (constant
+    extrapolation); training is not changed by it.
+    loss: None (squared error) or a callable (prediction, target) -> scalar, e.g. losses.gaussian_crps; it is also
+    used for the validation checkpoint.
+    val=(Xv, yv): every ``val_every`` steps after the last domain refresh the validation
     MSE is evaluated and the best parameters are restored at the end (checkpoint selection, not a stopping rule).
     The returned history gets attributes .best_val and .best_step when val is given."""
     if y.ndim == 1:
@@ -128,6 +138,12 @@ def fit(model: KAN, X, y, steps: int = 3000, lr: float = 1e-2, refresh_every: in
         Xv, yv = val
         yv = yv[:, None] if yv.ndim == 1 else yv
     best = (float("inf"), None, -1)
+    fpen = None
+    if slope or curvature:
+        from .regularise import FunctionPenalty
+        fpen = FunctionPenalty(model)
+    loss_fn = loss
+    pgen = torch.Generator().manual_seed(0)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, steps)
     hist = []
@@ -138,12 +154,16 @@ def fit(model: KAN, X, y, steps: int = 3000, lr: float = 1e-2, refresh_every: in
             else:
                 model.refresh_domains(X, support_margin, support=support)
         opt.zero_grad()
-        loss = ((model(X) - y) ** 2).mean()
+        loss = ((model(X) - y) ** 2).mean() if loss_fn is None else loss_fn(model(X), y)
         if l2:
             loss = loss + l2 * sum((L.coef ** 2).mean() for L in model.layers)
         if smooth:
             loss = loss + smooth * sum(torch.einsum("jik,kl,jil->ji", L.coef, O, L.coef).mean()
                                        for L, O in zip(model.layers, omegas))
+        if fpen is not None:
+            Xp = X if not penalty_rows or penalty_rows >= len(X) else X[torch.randperm(len(X), generator=pgen)[:penalty_rows]]
+            ps, pc = fpen.terms(model, Xp)
+            loss = loss + slope * ps + curvature * pc
         loss.backward()
         opt.step()
         sched.step()
@@ -151,12 +171,27 @@ def fit(model: KAN, X, y, steps: int = 3000, lr: float = 1e-2, refresh_every: in
         last_refresh = (not refresh_every) or it >= refresh_until * steps
         if val is not None and last_refresh and (it % val_every == 0 or it == steps - 1):
             with torch.no_grad():
-                v = float(((model(Xv) - yv) ** 2).mean())
+                v = float(((model(Xv) - yv) ** 2).mean() if loss_fn is None else loss_fn(model(Xv), yv))
             if v < best[0]:
                 best = (v, {k: t.detach().clone() for k, t in model.state_dict().items()}, it)
         if verbose and it % max(1, steps // 10) == 0:
             print(f"{it:6d}  {hist[-1]:.3e}")
     hist = History(hist)
+    if model.depth > 1:
+        with torch.no_grad():
+            h, worst = X, 0.0
+            for l, L in enumerate(model.layers):
+                if l:
+                    worst = max(worst, float(L.clamped_fraction(h).mean()))
+                h = L(h)
+        if (slope or curvature) and loss_fn is None and float(model(X).var()) < 1e-3 * float(y.var()):
+            import warnings
+            warnings.warn("the fitted function is almost constant: the slope/curvature weight is too large (with very "
+                          "large curvature weights the optimiser can collapse to a constant instead of the linear fit)", stacklevel=2)
+        if worst > 0.01 and (val is None or best[1] is None):
+            import warnings
+            warnings.warn(f"{100 * worst:.1f} % of hidden inputs are outside their domain (constant extrapolation); "
+                          "consider refresh_until=0.85", stacklevel=2)
     if val is not None and best[1] is not None:
         model.load_state_dict(best[1])
         hist.best_val, hist.best_step = best[0], best[2]
