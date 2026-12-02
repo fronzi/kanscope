@@ -25,7 +25,7 @@ data range (e.g. sin with small frequency vs linear) split the posterior mass, w
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import torch
@@ -96,6 +96,7 @@ class EdgeForms:
     tau_warn: float = 2e-3       # the MAP form is "approximate" above this discrepancy
     edge_scale: float = 0.0      # sd of the fitted edge on the data / sd of the target node
     tau_max: float = 0.03
+    imitates: dict = field(default_factory=dict)   # form name -> polynomial form it imitates on the data
 
     @property
     def status(self) -> str:
@@ -131,6 +132,9 @@ class EdgeForms:
             lines.append(f"  P = {p:.3f}  {name:10s} {self.expression_x[name]}   misfit {self.rel_misfit[name]:.1e}"
                          f"  tau {self.tau[name]:.1e}")
         lines.append(f"  95% credible set: {self.credible_set()}   status: {self.status}")
+        if self.imitates:
+            lines.append("  degenerate fits (imitate a polynomial): "
+                         + ", ".join(f"{k} ~ {v}" for k, v in self.imitates.items()))
         return "\n".join(lines)
 
 
@@ -142,8 +146,25 @@ def _fmt(template, theta):
     return template.format(**{k: (f"{v:.3g}" if k != "c" else float(f"{v:.3g}")) for k, v in vals.items()})
 
 
+IMITATION_TOL = 1e-3        # a fitted form "imitates" a polynomial when they differ by less than this (relative sd)
+
+
+def _imitated_polynomial(gb, u, names):
+    """Name of the polynomial form ("linear", "quadratic") that the fitted curve gb reproduces on the data to within
+    IMITATION_TOL, or None. Example: a sin(b u + pi/2) with tiny b and huge a is a parabola."""
+    sd = np.std(gb)
+    if sd == 0:
+        return None
+    for deg, poly in ((1, "linear"), (2, "quadratic")):
+        if poly in names:
+            fit = np.polynomial.Polynomial.fit(u, gb, deg)(u)
+            if np.std(gb - fit) < IMITATION_TOL * sd:
+                return poly
+    return None
+
+
 def edge_forms(lp: LaplacePosterior, l: int, j: int, i: int, forms=None, prior=None, n_tau: int = 25,
-               tau_range=(1e-4, 1.0), tau_max: float = 0.03):
+               tau_range=(1e-4, 1.0), tau_max: float = 0.03, degenerate: str = "keep"):
     """Posterior over symbolic forms of canonical edge (l, j, i) (see module docstring).
 
     Coefficient-space likelihood with model discrepancy: R c_hat ~ N(R c(theta), R Sigma_c R^T + tau^2 R G^-1 R^T),
@@ -155,7 +176,14 @@ def edge_forms(lp: LaplacePosterior, l: int, j: int, i: int, forms=None, prior=N
     A named form (including "zero") may only leave a SMALL discrepancy (tau <= tau_max, in units of the target
     node's sd). The extra form "unknown" is a zero-mean edge with discrepancy in [tau_max, tau_range[1]]: "a real
     edge that no library form describes". Without it, "zero" with a large tau absorbs every out-of-library edge
-    and relevant edges are reported as absent (docs/validation.md, misspecification test). tau_max is a choice."""
+    and relevant edges are reported as absent (docs/validation.md, misspecification test). tau_max is a choice.
+
+    degenerate: a non-polynomial form can imitate a line or a parabola in a limit of its parameters (huge amplitude,
+    tiny frequency). Its Laplace evidence is then unreliable (flat valley). Such fits are always listed in
+    ``.imitates``. "keep" (default, the behaviour of 0.1.0) leaves them in the posterior; "merge" removes them, so
+    that their probability goes to the remaining forms: in that limit the form IS the polynomial."""
+    if degenerate not in ("keep", "merge"):
+        raise ValueError("degenerate must be 'keep' or 'merge'")
     L = lp.model.layers[l]
     x = lp.edge_inputs(l)[:, i].cpu().numpy()
     with torch.no_grad():
@@ -195,7 +223,7 @@ def edge_forms(lp: LaplacePosterior, l: int, j: int, i: int, forms=None, prior=N
     names = list(forms or FORMS)
     if "unknown" not in names:
         names.append("unknown")
-    logZ, theta, expr, mis, tau_hat = {}, {}, {}, {}, {}
+    logZ, theta, expr, mis, tau_hat, imitates = {}, {}, {}, {}, {}, {}
     for name in names:
         if name in ("zero", "unknown"):
             tt = taus if name == "zero" else s_node * np.geomspace(tau_max, tau_range[1], n_tau)
@@ -274,6 +302,13 @@ def edge_forms(lp: LaplacePosterior, l: int, j: int, i: int, forms=None, prior=N
         if np.std(gb) < 1e-6 * s_node:                          # degenerate (e.g. sin(0 u + 0)): this IS the zero
             logZ[name] = -np.inf                                # model; do not count it twice
             expr[name] = "collapsed to the zero form"
+        elif name not in ("linear", "quadratic"):
+            poly = _imitated_polynomial(gb, u, names)
+            if poly is not None:
+                imitates[name] = poly
+                if degenerate == "merge":
+                    logZ[name] = -np.inf
+                    expr[name] = f"degenerate: imitates the {poly} form"
         r = phi - gb
         mis[name] = float(np.std(r) / (np.std(phi) or 1e-300))
     lz = np.array([logZ[n] for n in names])
@@ -284,7 +319,7 @@ def edge_forms(lp: LaplacePosterior, l: int, j: int, i: int, forms=None, prior=N
     post = post / post.sum()
     ex = {n: _to_x(n, theta[n][0], mu, sd, umin) for n in names}
     return EdgeForms((l, j, i), names, lz, post, theta, expr, ex, mu, sd, mis, tau_hat,
-                     edge_scale=float(np.std(phi) / s_node), tau_max=tau_max)
+                     edge_scale=float(np.std(phi) / s_node), tau_max=tau_max, imitates=imitates)
 
 
 def _to_x(name, th, mu, sd, umin):
@@ -316,11 +351,12 @@ def _to_x(name, th, mu, sd, umin):
     return str(e.xreplace({v: sp.Float(v, 4) for v in e.atoms(sp.Float)}))
 
 
-def symbolic_posterior(model, X, y, *, edges=None, forms=None, prior_precision: float = 1e-6):
+def symbolic_posterior(model, X, y, *, edges=None, forms=None, prior_precision: float = 1e-6,
+                       degenerate: str = "keep"):
     """Laplace posterior (canonical gauge) + form posterior for every edge (or the listed (l, j, i) edges).
-    Returns (LaplacePosterior, {edge: EdgeForms})."""
+    Returns (LaplacePosterior, {edge: EdgeForms}). degenerate: see edge_forms."""
     lp = laplace_posterior(model, X, y, prior_precision=prior_precision)
     m = lp.model
     if edges is None:
         edges = [(l, j, i) for l, L in enumerate(m.layers) for j in range(L.d_out) for i in range(L.d_in)]
-    return lp, {e: edge_forms(lp, *e, forms=forms) for e in edges}
+    return lp, {e: edge_forms(lp, *e, forms=forms, degenerate=degenerate) for e in edges}

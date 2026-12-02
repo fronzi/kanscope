@@ -69,3 +69,30 @@ def test_plot_edge_forms_both_themes_pass_qa(additive):
                 fig = viz.plot_edge_forms(lp, res[e])
                 assert viz.check_figure(fig) == []
                 plt.close(fig)
+
+
+def test_degenerate_fits_are_reported_and_can_be_merged(additive):
+    # the quadratic edge: sin or gauss can imitate a parabola with extreme parameters
+    import numpy as np
+    from kanscope.symbolic import IMITATION_TOL, _imitated_polynomial
+    u = np.linspace(-1.7, 1.7, 400)
+    names = ["zero", "linear", "quadratic", "sin"]
+    assert _imitated_polynomial(-1.3e4 * np.sin(0.008 * u + np.pi / 2), u, names) == "quadratic"
+    assert _imitated_polynomial(50.0 * np.tanh(0.01 * u), u, names) == "linear"
+    assert _imitated_polynomial(np.sin(3.0 * u), u, names) is None
+    assert _imitated_polynomial(-1.3e4 * np.sin(0.008 * u + np.pi / 2), u, ["zero", "sin"]) is None
+    assert 0 < IMITATION_TOL < 1e-2
+
+    m, X, y = additive
+    lp = kl.laplace_posterior(m, X, y)
+    keep = kl.edge_forms(lp, 0, 0, 1)
+    merge = kl.edge_forms(lp, 0, 0, 1, degenerate="merge")
+    assert keep.imitates == merge.imitates
+    lz = np.array([(-np.inf if n in keep.imitates else v) for n, v in zip(keep.names, keep.log_evidence)])
+    w = np.exp(lz - lz[np.isfinite(lz)].max())
+    assert np.allclose(merge.posterior, w / w.sum(), atol=1e-12)          # merge = keep without the imitations
+    assert all(merge.posterior[merge.names.index(n)] == 0 for n in merge.imitates)
+    assert merge.ranked()[0][0] == "quadratic"
+    assert merge.posterior[merge.names.index("quadratic")] >= keep.posterior[keep.names.index("quadratic")] - 1e-12
+    with pytest.raises(ValueError):
+        kl.edge_forms(lp, 0, 0, 1, degenerate="drop")

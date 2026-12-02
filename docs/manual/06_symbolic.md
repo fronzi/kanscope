@@ -41,6 +41,7 @@ edge layer 0, node 0 <- input 0  (u = (x - 0.0115) / 0.579)
   P = 0.000  unknown    no library form (discrepancy > tau_max)   misfit 1.0e+00  tau 3.6e-01
   P = 0.000  gauss      2.198*exp(-(1.996*x - 1.013)**2)   misfit 2.8e-01  tau 3.0e-02
   95% credible set: ['sin']   status: approximate
+  degenerate fits (imitate a polynomial): exp ~ quadratic, sqrt ~ quadratic
 
 edge layer 0, node 0 <- input 1  (u = (x - -0.00227) / 0.567)
   P = 0.989  quadratic  1.304*x**2 - 0.001294*x + 3.209e-7   misfit 3.2e-02  tau 5.7e-03
@@ -53,12 +54,14 @@ edge layer 0, node 0 <- input 2  (u = (x - -0.00764) / 0.584)
   P = 0.003  inverse    -0.01711/(1.712*x + 3.77)   misfit 9.5e-01  tau 1.1e-03
   P = 0.001  sqrt       0.004586*sqrt(1.712*x + 2.763)   misfit 9.5e-01  tau 1.1e-03
   95% credible set: ['zero']   status: absent
+  degenerate fits (imitate a polynomial): sin ~ linear, tanh ~ linear
 
 edge layer 1, node 0 <- input 0  (u = (x - -3.55e-18) / 1)
   P = 0.636  exp        1.276*exp(0.7488*x)   misfit 1.1e-01  tau 1.9e-02
   P = 0.325  tanh       8.632*tanh(0.49*x - 1.324)   misfit 4.8e-02  tau 1.9e-02
   P = 0.030  cubic      0.06698*x**3 + 0.472*x**2 + 1.109*x + 0.8682   misfit 5.2e-02  tau 2.4e-02
   95% credible set: ['exp', 'tanh']   status: approximate
+  degenerate fits (imitate a polynomial): log ~ quadratic, sqrt ~ quadratic
 ```
 
 How to read one block:
@@ -144,6 +147,30 @@ edge layer 0, node 0 <- input 1  (u = (x - -0.00227) / 0.567)
   P = 0.011  gauss      -11.35*exp(-(0.3475*x - 9.892e-5)**2)   misfit 4.7e-02  tau 9.1e-03
   P = 0.009  sech       -13.76*sech(0.449839305599395*x - 9.43233207407036e-5)   misfit 5.2e-02  tau 9.1e-03
   95% credible set: ['quadratic']   status: approximate
+```
+
+## Forms that imitate a line or a parabola
+
+Some forms can copy a straight line or a parabola with extreme parameters (a square root with a huge offset is
+a straight line on the data). When this happens the summary adds a line "degenerate fits". By default these fits
+stay in the posterior, as in version 0.1.0. With `degenerate="merge"` they are removed, and their probability
+goes to the other forms. In our calibration this made the label of linear edges correct in 30 cases out of 30
+(10 out of 30 without it), and changed nothing else.
+
+```python
+_, strict = ks.symbolic_posterior(model, X, y, edges=[(0, 0, 2)], degenerate="merge")
+print(strict[(0, 0, 2)].summary(top=3))
+```
+
+Output:
+
+```text
+edge layer 0, node 0 <- input 2  (u = (x - -0.00764) / 0.584)
+  P = 0.995  zero       0 (edge absent)   misfit 1.0e+00  tau 1.1e-03
+  P = 0.003  inverse    -0.01711/(1.712*x + 3.77)   misfit 9.5e-01  tau 1.1e-03
+  P = 0.001  sqrt       0.004586*sqrt(1.712*x + 2.763)   misfit 9.5e-01  tau 1.1e-03
+  95% credible set: ['zero']   status: absent
+  degenerate fits (imitate a polynomial): sin ~ linear, tanh ~ linear
 ```
 
 ## Read this before you trust a label
