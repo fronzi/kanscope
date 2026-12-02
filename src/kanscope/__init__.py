@@ -11,6 +11,10 @@ from .identifiability import IdentifiabilityReport, gauge_basis, gauge_dimension
 from .convergence import ConvergenceReport, PolishReport, convergence, polish
 from .certificate import ArchitectureCertificate, architecture_certificate
 from .interop import ImportReport, from_pykan
+from .regularise import FunctionPenalty, hidden_clamped_fraction
+from .alignment import ExplanationReport, RefitStudy, consensus_align, explanation_report, input_scores, refit_study
+from . import losses, resample
+from .anchor import AnchoredKAN, fit_anchored
 from .basins import Basin, BasinReport, basins
 from .sobol import DependentSobol, SobolReport, closed_index, sobol, sobol_dependent, sobol_mc
 from . import benchmarks
