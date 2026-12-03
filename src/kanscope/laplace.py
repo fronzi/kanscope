@@ -44,9 +44,52 @@ class LaplacePosterior:
         c = self.model.layers[l].coef[j, i].detach().cpu().numpy()
         return c, self.cov[s:s + K, s:s + K]
 
+    def edge(self, l: int, j: int, i: int, x, gauge: str = "complement"):
+        """Posterior mean and pointwise sd of the canonical edge function phi_ji^(l) at inputs x (1-D).
+
+        gauge="complement" (default, the behaviour of 0.1.1): sd of B(x) c with the coefficient covariance on the
+        Euclidean complement of the gauge orbit. The canonical edge is not B(x) c for a perturbed model: centring and the
+        scale and shift of the nodes are functions of the parameters too. This sd is therefore not that of the plotted edge
+        (about twice too large on a [4, 1, 1] test problem).
+        gauge="canonical": delta method on the canonical edge as a function of all parameters, at the training inputs:
+        (phi_ji(m_i + s_i u) - mean phi_ji) / s_j, with m, s the training mean and sd of the hidden nodes (u = x for the first
+        layer, no division in the last one). Does not depend on the choice of complement. Sign and node order are locally constant."""
+        if gauge == "canonical":
+            return self._edge_canonical(l, j, i, x)
+        if gauge != "complement":
+            raise ValueError("gauge must be 'complement' or 'canonical'")
+        return self._edge_complement(l, j, i, x)
+
+    def _edge_canonical(self, l, j, i, x):
+        m, layers = self.model, self.model.layers
+        lay, P = _layout(m)
+        u = torch.as_tensor(x, dtype=layers[0].coef.dtype)
+        X = self.X.to(u.dtype)
+
+        def part(theta, name):
+            off, shape = lay[name]
+            return theta[off:off + int(np.prod(shape))].reshape(shape)
+
+        def values(theta):
+            h, mu, sd = X, None, None
+            for q in range(l):
+                L = layers[q]
+                h = torch.einsum("nik,jik->nj", L.basis(L.t(h)), part(theta, f"layers.{q}.coef")) + part(theta, f"layers.{q}.bias")
+                mu, sd = h.mean(0), h.std(0, unbiased=False)
+            L, coef = layers[l], part(theta, f"layers.{l}.coef")
+            E = torch.einsum("nik,ik->ni", L.basis(L.t(h)), coef[j])
+            grid = u if l == 0 else mu[i] + sd[i] * u
+            phi = L.basis(L.t(grid[:, None].expand(-1, L.d_in)))[:, i] @ coef[j, i]
+            scale = E.sum(-1).std(unbiased=False) if l < len(layers) - 1 else 1.0
+            return (phi - E[:, i].mean()) / scale
+
+        theta = torch.cat([p.detach().reshape(-1) for p in m.parameters()])
+        J = torch.func.jacfwd(values)(theta).cpu().numpy()
+        sd = np.sqrt(np.maximum(np.einsum("np,pq,nq->n", J, self.cov, J), 0.0))
+        return values(theta).cpu().numpy(), sd
+
     @torch.no_grad()
-    def edge(self, l: int, j: int, i: int, x):
-        """Posterior mean and pointwise sd of the canonical edge function phi_ji^(l) at inputs x (1-D)."""
+    def _edge_complement(self, l: int, j: int, i: int, x):
         L = self.model.layers[l]
         x = torch.as_tensor(x, dtype=L.coef.dtype)
         B = L.basis(L.t(x[:, None].expand(-1, L.d_in)))[:, i, :].cpu().numpy()      # (n, K)
