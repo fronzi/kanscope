@@ -21,7 +21,8 @@ is actually determined by the model and the data:
 | `symbolic_posterior` | probability of each symbolic form (sin, exp, …, "absent", "unknown") for every edge |
 | `kanscope.viz` | publication figures in two themes, with data and caveat files |
 
-Status: alpha (0.1.1). Archived on Zenodo: [10.5281/zenodo.24672421](https://doi.org/10.5281/zenodo.24672421) (all versions). Developed with AI assistance (see "How this was built").
+Status: **beta (0.2.0b1)**, not released on PyPI or Zenodo; the last release is 0.1.1. The functions added in the beta are
+opt-in and several are experimental: read their measured limits in the [changelog](CHANGELOG.md). Last release archived on Zenodo: [10.5281/zenodo.24672421](https://doi.org/10.5281/zenodo.24672421) (all versions). Developed with AI assistance (see "How this was built").
 
 ## Install
 
