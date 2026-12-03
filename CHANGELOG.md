@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased (branch feature/stability-tools, local only)
+## 0.2.0b1 (beta, 2026-12-04, not released)
+Defaults of 0.1.1 are unchanged: `ks.fit`, `LaplacePosterior.edge` and `symbolic_posterior` give the same numbers unless a new option is used.
+
+Correction of a defect (opt-in)
+- `LaplacePosterior.edge(gauge="canonical")`: band of the canonical edge. The band of 0.1.1 (still the default, `gauge="complement"`) belongs to another
+  quantity and is about twice too wide on inner edges of a one-hidden-node model. In 180 synthetic datasets the new band covers inner edges of
+  additive and one-node models at 0.90-0.93 (nominal 0.90; 0.95-0.98 at R2 = 0.5). It is **not** reliable for outer edges (0.72-0.82) nor
+  with two hidden nodes (0.45-0.88). The training penalty biases edges and is not in the covariance.
+
+New, experimental
+- `shape_tests`, `edge_test`: "absent / straight line / curved" for each edge. 109 of 120 linear and 280 of 280 curved edges labelled correctly
+  in one synthetic study; too many false edges on pure noise (13.7 % against 5 % nominal).
+- `pursuit`, `stuck_check`: warns when a one-direction model predicts better than the trained network. 0 of 88 false alarms, but it
+  sees 5 to 8 of 32 stuck trainings. Silence is not evidence.
+- `set_directions`, `pursuit_directions`, `fit_curriculum`, `fit_started`, `clipped_predictor`: other starting points for training, with guards. A
+  pre-specified confirmation (168 datasets) did **not** support any of its five hypotheses; 0 of 168 datasets got worse by more than 0.10. Not a default.
+- Stability and forecast tools:
 - `fit(slope=, curvature=)`: gauge-invariant penalties on the function (`regularise.py`; depth 1-2, polynomial bases).
   Defaults are 0 and leave training unchanged. `smooth` is not gauge invariant for depth >= 2. The benefit of the new
   penalty has not been tested yet.
