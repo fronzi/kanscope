@@ -86,3 +86,64 @@ def test_gauge_invariance_and_inputs():
     assert a.stuck and abs(a.z - b.z) < 1e-6
     with pytest.raises(ValueError):
         stuck_check(ks.KAN([4, 2], K=4, seed=0), X, y)
+
+
+# ---------------------------------------------------------------- starting points
+
+def test_set_directions_is_the_planted_index_model():
+    from kanscope.starts import set_directions
+    X, y = data("bump")
+    m = ks.KAN([4, 1, 1], K=6, seed=0, domain=(-1.8, 1.8))
+    mse = set_directions(m, torch.tensor(X), torch.tensor(y), [W0])
+    h = m.layers[0](torch.tensor(X)).detach().numpy()[:, 0]
+    assert abs(np.corrcoef(h, X @ W0)[0, 1]) > 1 - 1e-10
+    ref = index_model(X, y, W0)(torch.tensor(X)).detach().numpy()[:, 0]
+    t = X @ W0
+    poly = np.polynomial.Polynomial.fit(t, y, 5)(t)                      # independent: degree 5 in the true index
+    assert abs(mse - ((ref - y) ** 2).mean()) < 1e-9 and abs(mse - ((poly - y) ** 2).mean()) < 1e-9
+    with pytest.raises(ValueError):
+        set_directions(m, torch.tensor(X), torch.tensor(y), [W0, W0])
+
+
+def test_pursuit_directions_find_two_indices():
+    from kanscope.starts import pursuit_directions
+    r = np.random.default_rng(0)
+    X = r.normal(size=(3000, 4))
+    y = 2 * np.cos(1.5 * X[:, 0]) + 0.4 * X[:, 2] ** 2 + 0.05 * r.normal(size=3000)
+    D = pursuit_directions(X, y, 2, 8)
+    c = np.abs(np.corrcoef((X @ D.T).T, X[:, [0, 2]].T)[:2, 2:])
+    assert min(max(c[0, 0], c[1, 0]), max(c[0, 1], c[1, 1])) > 0.95
+
+
+def test_curriculum_keeps_inner_edges_linear_in_the_first_stage():
+    from kanscope.starts import fit_curriculum
+    X, y = data("linear")
+    m = ks.KAN([4, 1, 1], K=6, seed=0, domain=(-1.8, 1.8))
+    fit_curriculum(m, torch.tensor(X), torch.tensor(y), steps=20, linear_fraction=1.0)
+    assert float(m.layers[0].coef[..., 2:].abs().max()) == 0.0 and not m.layers[0].coef._backward_hooks
+    fit_curriculum(m, torch.tensor(X), torch.tensor(y), steps=40, linear_fraction=0.5)
+    assert float(m.layers[0].coef[..., 2:].abs().max()) > 0.0
+
+
+def test_fit_started_default_only_is_fit():
+    from kanscope.starts import fit_started
+    X, y = (torch.tensor(a) for a in data("additive", n=200))
+    a, b = (ks.KAN([4, 1, 1], K=5, seed=0, domain=(-1.8, 1.8)) for _ in range(2))
+    ks.fit(a, X, y, steps=60)
+    r = fit_started(b, X, y, starts=(), steps=60)
+    assert r.chosen == "default" and all(torch.equal(p, q) for p, q in zip(a.state_dict().values(), b.state_dict().values()))
+
+
+def test_fit_started_escapes_and_is_never_worse_by_its_score():
+    from kanscope.starts import fit_started
+    X, y = (torch.tensor(a) for a in data("bump", n=800))
+    m = ks.KAN([4, 1, 1], K=6, seed=0, domain=(-1.8, 1.8))
+    r = fit_started(m, X, y, starts=("pursuit",), steps=300, race_steps=50)
+    full = {q["start"]: q["score"] for q in r.rows if q["stage"] == "full"}
+    assert full[r.chosen] == min(full.values()) and set(full) == {"default", "pursuit"} and "chosen" in r.summary()
+    h = m.layers[0](X).detach().numpy()[:, 0]
+    assert abs(np.corrcoef(h, X.numpy() @ W0)[0, 1]) > 0.95
+    with pytest.raises(ValueError):
+        fit_started(m, X, y, starts=("magic",))
+    with pytest.raises(ValueError):
+        fit_started(ks.KAN([4, 1], K=4, seed=0), X, y)

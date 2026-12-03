@@ -132,3 +132,127 @@ def stuck_check(model, X, y, *, val=None, K: int = 6, folds: int = 5, n_random: 
     sd = float(diff.std(ddof=1))
     z = float(diff.mean() / (sd / np.sqrt(len(diff)))) if sd > 0 else 0.0
     return StuckReport(float(em.mean()), float(ep.mean()), z, z_alarm, full.directions[0], val is not None)
+
+
+# ---------------------------------------------------------------- starting points for training
+
+def _check_start(model, what):
+    if model.depth != 2 or model.widths[-1] != 1:
+        raise ValueError(f"{what} needs one hidden layer and one output")
+    if model.basis_name not in ("legendre", "chebyshev"):
+        raise ValueError(f"{what} needs a polynomial basis (element k of degree k)")
+
+
+@torch.no_grad()
+def set_directions(model, X, y, directions, margin: float = 0.1):
+    """In place: hidden node j becomes the linear function X @ directions[j] (linear inner edges), and the outer edges are the
+    joint least-squares fit to y. One direction per hidden node. Returns the training MSE of this starting point."""
+    _check_start(model, "set_directions")
+    L0, L1 = model.layers
+    if len(directions) != L0.d_out:
+        raise ValueError("one direction per hidden node")
+    W = torch.as_tensor(np.asarray(directions), dtype=L0.coef.dtype)
+    X, y = X.to(L0.coef.dtype), y.reshape(-1).to(L0.coef.dtype)
+    B = L0.basis(L0.t(X))
+    L0.coef.zero_()
+    L0.bias.zero_()
+    for i in range(L0.d_in):
+        c = torch.linalg.lstsq(B[:, i], X[:, [i]] - X[:, i].mean(), driver="gelsd").solution[:, 0]
+        for j in range(L0.d_out):
+            L0.coef[j, i] = W[j, i] * c
+    h = L0(X)
+    g = margin * (h.max(0).values - h.min(0).values)
+    L1.set_domain(h.min(0).values - g, h.max(0).values + g)
+    A = L1.basis(L1.t(h)).reshape(len(X), -1)
+    L1.bias.copy_(y.mean().reshape(1))
+    L1.coef.copy_(torch.linalg.lstsq(A, (y - y.mean())[:, None], driver="gelsd").solution.reshape(L1.coef.shape))
+    return float(((model(X)[:, 0] - y) ** 2).mean())
+
+
+def pursuit_directions(X, y, width: int, K: int, rank: int = 0, **kw):
+    """One direction per hidden node, stagewise: node j is searched on the residual of nodes < j. rank: which of the refined
+    directions is used for the first node (0 = best)."""
+    X, r, out = _np(X), _np(y).ravel(), []
+    for j in range(width):
+        p = pursuit(X, r, K, **kw)
+        k = min(rank, len(p.directions) - 1) if j == 0 else 0
+        out.append(p.directions[k])
+        r = r - p.predictor(X, r, k)(X)
+    return np.array(out)
+
+
+def fit_curriculum(model, X, y, *, steps: int = 3000, linear_fraction: float = 0.3, **kw):
+    """Train with inner edges restricted to straight lines for the first ``linear_fraction`` of the steps, then free.
+    Two cosine schedules; the total number of steps is ``steps``. kw as in ``fit``."""
+    from .model import fit
+    _check_start(model, "fit_curriculum")
+    n1, L0 = int(round(linear_fraction * steps)), model.layers[0]
+    with torch.no_grad():
+        L0.coef[..., 2:] = 0.0
+
+    def mask(g):
+        g = g.clone()
+        g[..., 2:] = 0.0
+        return g
+
+    hook = L0.coef.register_hook(mask)
+    try:
+        fit(model, X, y, steps=n1, **{k: v for k, v in kw.items() if k != "val"})
+    finally:
+        hook.remove()
+    return fit(model, X, y, steps=steps - n1, **kw)
+
+
+@dataclass
+class StartReport:
+    chosen: str
+    rows: list                  # one dict per training run: start, stage ('race' or 'full'), steps, score
+
+    def summary(self) -> str:
+        return "\n".join(f"{r['start']:12s} {r['stage']:5s} steps {r['steps']:5d} score {r['score']:.5g}"
+                         + ("  <- chosen" if r["stage"] == "full" and r["start"] == self.chosen else "") for r in self.rows)
+
+
+def fit_started(model, X, y, *, starts=("pursuit", "pursuit2", "curriculum"), steps: int = 3000, race_steps: int = 300,
+                val=None, **kw) -> StartReport:
+    """Train ``model`` in place from its current parameters AND from other starting points; keep the best.
+
+    Every challenger ('pursuit': searched directions with linear inner edges; 'pursuit2': the same with the second best
+    first direction; 'curriculum') is trained for ``race_steps``; the best one and the default start are then trained in
+    full from their starting points. Score: best validation MSE if ``val`` is given, else the final training loss with
+    its penalties. The default start is always a finalist, so by the score the result is never worse than ``fit`` alone;
+    by the true risk it can be (selection noise). Cost: len(starts) * race_steps + 2 * steps training steps plus the search.
+    kw as in ``fit`` (smooth, l2, lr, ...). One hidden layer, one output, polynomial basis."""
+    from .model import fit
+    _check_start(model, "fit_started")
+    unknown = set(starts) - {"pursuit", "pursuit2", "curriculum"}
+    if unknown:
+        raise ValueError(f"unknown starts: {sorted(unknown)}")
+    init = {k: v.detach().clone() for k, v in model.state_dict().items()}
+
+    def prepare(name):
+        model.load_state_dict(init)
+        if name.startswith("pursuit"):
+            dirs = pursuit_directions(X, y, model.widths[1], model.layers[1].basis.K, rank=int(name == "pursuit2"))
+            set_directions(model, X, y, dirs)
+        return {k: v.detach().clone() for k, v in model.state_dict().items()}
+
+    def train(name, state, n):
+        model.load_state_dict(state)
+        h = (fit_curriculum if name == "curriculum" else fit)(model, X, y, steps=n, val=val, **kw)
+        s = h.best_val if h.best_val is not None else h[-1]
+        return float(s)
+
+    rows, states = [], {"default": init}
+    for name in starts:
+        states[name] = prepare(name)
+        rows.append(dict(start=name, stage="race", steps=race_steps, score=train(name, states[name], race_steps)))
+    finalists = ["default"] + ([min(rows, key=lambda r: r["score"])["start"]] if rows else [])
+    best = None
+    for name in finalists:
+        s = train(name, states[name], steps)
+        rows.append(dict(start=name, stage="full", steps=steps, score=s))
+        if best is None or s < best[0]:
+            best = (s, name, {k: v.detach().clone() for k, v in model.state_dict().items()})
+    model.load_state_dict(best[2])
+    return StartReport(best[1], rows)
