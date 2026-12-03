@@ -21,3 +21,5 @@ from . import benchmarks
 from .units import DimensionalKAN, PiBasis, dimension, fit_dimensional, homogeneity_residual, pi_groups
 from .laplace import LaplacePosterior, laplace_posterior
 from .symbolic import FORMS, EdgeForms, edge_forms, register_form, symbolic_posterior
+
+from .curvature import EdgeTest, edge_test, shape_tests
