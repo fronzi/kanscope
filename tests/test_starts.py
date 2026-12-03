@@ -134,16 +134,46 @@ def test_fit_started_default_only_is_fit():
     assert r.chosen == "default" and all(torch.equal(p, q) for p, q in zip(a.state_dict().values(), b.state_dict().values()))
 
 
-def test_fit_started_escapes_and_is_never_worse_by_its_score():
-    from kanscope.starts import fit_started
+def test_fit_started_escapes_and_applies_the_guards():
+    from kanscope.starts import fit_started, paired_z
     X, y = (torch.tensor(a) for a in data("bump", n=800))
+    val = tuple(torch.tensor(a) for a in data("bump", n=400, seed=1))
     m = ks.KAN([4, 1, 1], K=6, seed=0, domain=(-1.8, 1.8))
-    r = fit_started(m, X, y, starts=("pursuit",), steps=300, race_steps=50)
-    full = {q["start"]: q["score"] for q in r.rows if q["stage"] == "full"}
-    assert full[r.chosen] == min(full.values()) and set(full) == {"default", "pursuit"} and "chosen" in r.summary()
+    r = fit_started(m, X, y, val=val, starts=("pursuit",), steps=300, race_steps=50, smooth=(0.0, 1e-3))
+    full = [q for q in r.rows if q["stage"] == "full"]
+    assert {q["smooth"] for q in full if q["start"] == "default"} == {0.0, 1e-3}
+    assert {q["smooth"] for q in full if q["start"] == "pursuit"} == {1e-4, 1e-3}                # floor for challengers
+    a, b = (ks.KAN([4, 1, 1], K=6, seed=0, domain=(-1.8, 1.8)) for _ in range(2))
+    a.load_state_dict(r.states["default"]), b.load_state_dict(r.states["pursuit"])
+    assert abs(paired_z(a, b, val) - r.z) < 1e-12 and r.chosen == ("pursuit" if r.z > 1 else "default")
+    assert "chosen" in r.summary()
+    m = ks.KAN([4, 1, 1], K=6, seed=0, domain=(-1.8, 1.8))                                         # 5 steps: the default start is
+    r = fit_started(m, X, y, val=val, starts=("pursuit",), steps=5, race_steps=2, lr=1e-4)          # untrained, the searched one is fitted
     h = m.layers[0](X).detach().numpy()[:, 0]
-    assert abs(np.corrcoef(h, X.numpy() @ W0)[0, 1]) > 0.95
+    assert r.chosen == "pursuit" and r.z > 5 and abs(np.corrcoef(h, X.numpy() @ W0)[0, 1]) > 0.95
+    q = fit_started(ks.KAN([4, 1, 1], K=6, seed=0, domain=(-1.8, 1.8)), X, y, val=val, starts=("pursuit",), steps=50, race_steps=10, z_gain=1e9)
+    assert q.chosen == "default"                                                                   # the rule can refuse
+    for bad in (dict(starts=("magic",), val=val), dict(starts=("pursuit",))):
+        with pytest.raises(ValueError):
+            fit_started(m, X, y, **bad)
     with pytest.raises(ValueError):
-        fit_started(m, X, y, starts=("magic",))
-    with pytest.raises(ValueError):
-        fit_started(ks.KAN([4, 1], K=4, seed=0), X, y)
+        fit_started(ks.KAN([4, 1], K=4, seed=0), X, y, val=val)
+
+
+def test_paired_z_known_answer():
+    from kanscope.starts import paired_z
+    f = lambda c: (lambda Z: c * torch.ones(len(Z), 1))
+    y = torch.tensor([0., 1., 2., 3.])
+    d = (y - 0) ** 2 - (y - 1.5) ** 2
+    assert abs(paired_z(f(0.), f(1.5), (torch.zeros(4, 1), y)) - float(d.mean() / (d.std() / 2))) < 1e-12
+    assert paired_z(f(1.), f(1.), (torch.zeros(4, 1), y)) == 0.0
+
+
+def test_clipped_predictor():
+    from kanscope.starts import clipped_predictor
+    X, y = data("linear")
+    m = index_model(X, y, W0)
+    Xt = torch.tensor(X)
+    f, g = m(Xt).detach(), clipped_predictor(m, Xt[:100])
+    lo, hi = f[:100].min(), f[:100].max()
+    assert torch.equal(g(Xt), f.clamp(lo, hi)) and torch.equal(g(Xt[:100]), f[:100]) and bool((f > hi).any() or (f < lo).any())

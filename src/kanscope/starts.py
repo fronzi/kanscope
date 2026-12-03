@@ -205,54 +205,97 @@ def fit_curriculum(model, X, y, *, steps: int = 3000, linear_fraction: float = 0
 
 @dataclass
 class StartReport:
-    chosen: str
-    rows: list                  # one dict per training run: start, stage ('race' or 'full'), steps, score
+    chosen: str                 # 'default' or the challenger's name
+    z: float                    # paired z of the best challenger against the best default on val (nan without challengers)
+    z_gain: float
+    rows: list                  # one dict per training run: start, stage ('race' or 'full'), steps, smooth, score
+    states: dict                # {'default': parameters, challenger: parameters} of the two finalists
 
     def summary(self) -> str:
-        return "\n".join(f"{r['start']:12s} {r['stage']:5s} steps {r['steps']:5d} score {r['score']:.5g}"
-                         + ("  <- chosen" if r["stage"] == "full" and r["start"] == self.chosen else "") for r in self.rows)
+        lines = [f"{r['start']:12s} {r['stage']:5s} steps {r['steps']:5d} smooth {r['smooth']:g} score {r['score']:.5g}" for r in self.rows]
+        return "\n".join(lines + [f"chosen: {self.chosen} (challenger against default on val: z = {self.z:.2f}, needs > {self.z_gain:g})"])
 
 
-def fit_started(model, X, y, *, starts=("pursuit", "pursuit2", "curriculum"), steps: int = 3000, race_steps: int = 300,
-                val=None, **kw) -> StartReport:
-    """Train ``model`` in place from its current parameters AND from other starting points; keep the best.
+def clipped_predictor(model, X):
+    """Z -> model(Z) limited to the range of the model's predictions on the training rows X. Not a KAN any more: use it for
+    prediction, not for reading edges. It cannot help inside the range."""
+    with torch.no_grad():
+        f = model(X)
+        lo, hi = f.min(0).values, f.max(0).values
+
+    def predict(Z):
+        with torch.no_grad():
+            return torch.minimum(torch.maximum(model(Z), lo), hi)
+    return predict
+
+
+def paired_z(model_a, model_b, val) -> float:
+    """z statistic of mean(squared error of a - squared error of b) on val = (Xv, yv): positive = b is better."""
+    yv = val[1].reshape(-1)
+    with torch.no_grad():
+        d = (model_a(val[0])[:, 0] - yv) ** 2 - (model_b(val[0])[:, 0] - yv) ** 2
+    sd = float(d.std())
+    return float(d.mean()) / (sd / len(d) ** 0.5) if sd > 0 else 0.0
+
+
+def fit_started(model, X, y, *, val=None, starts=("pursuit", "pursuit2", "curriculum"), steps: int = 3000,
+                race_steps: int = 300, smooth=0.0, smooth_floor: float = 1e-4, z_gain: float = 1.0, **kw) -> StartReport:
+    """Train ``model`` in place from its current parameters (the default start) and from other starting points.
 
     Every challenger ('pursuit': searched directions with linear inner edges; 'pursuit2': the same with the second best
-    first direction; 'curriculum') is trained for ``race_steps``; the best one and the default start are then trained in
-    full from their starting points. Score: best validation MSE if ``val`` is given, else the final training loss with
-    its penalties. The default start is always a finalist, so by the score the result is never worse than ``fit`` alone;
-    by the true risk it can be (selection noise). Cost: len(starts) * race_steps + 2 * steps training steps plus the search.
-    kw as in ``fit`` (smooth, l2, lr, ...). One hidden layer, one output, polynomial basis."""
+    first direction; 'curriculum') runs for ``race_steps``; the best one by validation MSE and the default start are trained in
+    full. ``smooth`` is one value or a sequence (grid, chosen by validation separately for the default and the challenger).
+    Guards against a wrong choice on a noisy validation sample (challengers cannot be used without ``val``):
+      - the challenger replaces the default only if it is better on val by more than ``z_gain`` standard errors of the
+        paired difference of squared errors (1 = one-standard-error rule in favour of the default);
+      - challengers use smooth values not below ``smooth_floor`` (they can fit the tails without a penalty).
+    The guards lower the risk of a bad choice; they do not remove it. See also clipped_predictor.
+    Cost: len(starts) * race_steps + steps * (number of smooth values of default and challenger) steps plus the search.
+    kw as in ``fit``. One hidden layer, one output, polynomial basis."""
     from .model import fit
     _check_start(model, "fit_started")
     unknown = set(starts) - {"pursuit", "pursuit2", "curriculum"}
     if unknown:
         raise ValueError(f"unknown starts: {sorted(unknown)}")
-    init = {k: v.detach().clone() for k, v in model.state_dict().items()}
+    if starts and val is None:
+        raise ValueError("challenger starts need val=(Xv, yv): without it the choice would be made on training error")
+    grid = [float(s) for s in np.atleast_1d(smooth)]
+    cgrid = sorted({max(s, smooth_floor) for s in grid})
+    copy_ = lambda: {k: v.detach().clone() for k, v in model.state_dict().items()}
+    init = copy_()
+    rows = []
 
     def prepare(name):
         model.load_state_dict(init)
         if name.startswith("pursuit"):
-            dirs = pursuit_directions(X, y, model.widths[1], model.layers[1].basis.K, rank=int(name == "pursuit2"))
-            set_directions(model, X, y, dirs)
-        return {k: v.detach().clone() for k, v in model.state_dict().items()}
+            set_directions(model, X, y, pursuit_directions(X, y, model.widths[1], model.layers[1].basis.K, rank=int(name == "pursuit2")))
+        return copy_()
 
-    def train(name, state, n):
+    def train(name, state, n, sm, stage):
         model.load_state_dict(state)
-        h = (fit_curriculum if name == "curriculum" else fit)(model, X, y, steps=n, val=val, **kw)
-        s = h.best_val if h.best_val is not None else h[-1]
-        return float(s)
+        h = (fit_curriculum if name == "curriculum" else fit)(model, X, y, steps=n, val=val, smooth=sm, **kw)
+        s = float(h.best_val if h.best_val is not None else h[-1])
+        rows.append(dict(start=name, stage=stage, steps=n, smooth=sm, score=s))
+        return s
 
-    rows, states = [], {"default": init}
-    for name in starts:
-        states[name] = prepare(name)
-        rows.append(dict(start=name, stage="race", steps=race_steps, score=train(name, states[name], race_steps)))
-    finalists = ["default"] + ([min(rows, key=lambda r: r["score"])["start"]] if rows else [])
-    best = None
-    for name in finalists:
-        s = train(name, states[name], steps)
-        rows.append(dict(start=name, stage="full", steps=steps, score=s))
-        if best is None or s < best[0]:
-            best = (s, name, {k: v.detach().clone() for k, v in model.state_dict().items()})
-    model.load_state_dict(best[2])
-    return StartReport(best[1], rows)
+    def best_of(name, state, values):
+        out = None
+        for sm in values:
+            s = train(name, state, steps, sm, "full")
+            if out is None or s < out[0]:
+                out = (s, copy_())
+        return out[1]
+
+    states = {"default": best_of("default", init, grid)}
+    z, chosen = float("nan"), "default"
+    if starts:
+        start_states = {n: prepare(n) for n in starts}
+        winner = min(starts, key=lambda n: train(n, start_states[n], race_steps, cgrid[0], "race"))
+        states[winner] = best_of(winner, start_states[winner], cgrid)
+        import copy
+        a, b = copy.deepcopy(model), copy.deepcopy(model)
+        a.load_state_dict(states["default"]), b.load_state_dict(states[winner])
+        z = paired_z(a, b, val)
+        chosen = winner if z > z_gain else "default"
+    model.load_state_dict(states[chosen])
+    return StartReport(chosen, z, z_gain, rows, states)
