@@ -14,7 +14,8 @@ Two data-dependent effects add null directions (observed numerically, 2026-11-29
                     It does NOT imply global identifiability (e.g. T2∘T3 = T3∘T2 gives distinct
                     solutions, both with excess 0). Use explain.stability across seeds for that.
   - excess > 0   -> necessary, not sufficient, for local non-identifiability (critical points). It
-                    signals a hidden continuous symmetry if it persists at nearby / random parameters.
+                    if it persists on a neighbourhood of constant rank, the fibre has extra dimensions: continuous
+                    local non-identifiability beyond the gauge (not necessarily a further symmetry group).
   - excess < 0   -> clamping (data outside a domain) has broken the affine gauge; see max_clamped_fraction.
 Known generic defects: K = 3 with a hidden layer feeding a width-1 layer has an extra O(p,q)
 mixing of dimension n(n-1)/2 (Theorem 5 of the note); over-parametrised widths have counting
@@ -71,7 +72,7 @@ def local_rank(model: KAN, X, rtol: float = 1e-9, max_samples: int = 2000):
         if m3:
             warnings.append(f"K=3 with width-1 downstream layer: generic O(p,q) mixing, expected excess >= {m3}")
     if clamped > 0:
-        warnings.append("data in clamped region: affine gauge broken, excess may be negative")
+        warnings.append("data in clamped region: the affine gauge at fixed domain maps is broken, excess may be negative")
     if excess == 0:
         warnings.append("excess 0 proves local identifiability up to gauge only; check seed stability for uniqueness")
     return {"P": P, "rank": rank, "nullity": P - rank, "gauge_dim": exp, "excess": excess,
@@ -260,7 +261,8 @@ class IdentifiabilityReport:
     gauge_rank: int              # numerical rank of the analytic gauge basis
     gauge_residual: float        # max_c |J v_c| / (sigma_1 |v_c|); ~1e-15 when the gauge is exact
     gauge_broken: bool
-    excess: int                  # P - rank - gauge_dim (negative: gauge broken)
+    excess: int                  # P - rank - gauge_dim (negative: an assumption of the count fails, e.g. clamping,
+                                 # dependent generators, or a wrong numerical rank)
     excess_perp: int             # null dimensions of J orthogonal to the gauge directions
     margin: float                # smallest retained singular value of J_perp / sigma_1(J)
     gap: float                   # smallest retained / largest discarded singular value

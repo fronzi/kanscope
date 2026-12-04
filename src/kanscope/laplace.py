@@ -15,7 +15,7 @@ exact only for models linear in their parameters (depth 1).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import torch
@@ -34,15 +34,34 @@ class LaplacePosterior:
     cov: np.ndarray             # (P, P) on the gauge quotient
     p_eff: float                # effective number of parameters tr(J^T J (J^T J + lambda)^-1) on the quotient
     excess_warning: bool
+    tangent_fraction: float = 0.0   # share of the squared residual a linearised step on the quotient would remove
+    centre_shift: float = 0.0       # largest |shift of the Gaussian centre| / posterior sd over the quotient directions
+    warnings: list = field(default_factory=list)
 
-    def edge_coef(self, l: int, j: int, i: int):
-        """Mean and covariance of the coefficients of edge (l, j, i): ((K,), (K, K))."""
+    def edge_coef(self, l: int, j: int, i: int, gauge: str = "complement"):
+        """Mean and covariance of the coefficients of edge (l, j, i): ((K,), (K, K)).
+
+        gauge="complement" (default, the behaviour of 0.1.1): the block of the covariance on the Euclidean complement
+        of the gauge orbit. gauge="canonical": covariance of the coefficients of the CANONICAL edge (delta method through
+        the canonicalisation, as in ``edge(gauge="canonical")``): the canonical edge is evaluated on a grid inside the
+        data range and projected on the basis, which is exact for polynomial edges without clamping."""
         lay, _ = _layout(self.model)
         off, shape = lay[f"layers.{l}.coef"]
         K = shape[2]
         s = off + (j * shape[1] + i) * K
         c = self.model.layers[l].coef[j, i].detach().cpu().numpy()
-        return c, self.cov[s:s + K, s:s + K]
+        if gauge == "complement":
+            return c, self.cov[s:s + K, s:s + K]
+        if gauge != "canonical":
+            raise ValueError("gauge must be 'complement' or 'canonical'")
+        L = self.model.layers[l]
+        with torch.no_grad():
+            h = self.edge_inputs(l)[:, i]
+            grid = torch.linspace(float(h.min()), float(h.max()), 4 * K, dtype=L.coef.dtype)
+            B = L.basis(L.t(grid[:, None].expand(-1, L.d_in)))[:, i, :].cpu().numpy()
+        _, Jv = self._edge_canonical(l, j, i, grid, return_jacobian=True)
+        Jc = np.linalg.pinv(B) @ Jv                                 # (K, P): coefficients of the canonical edge
+        return c, Jc @ self.cov @ Jc.T
 
     def edge(self, l: int, j: int, i: int, x, gauge: str = "complement"):
         """Posterior mean and pointwise sd of the canonical edge function phi_ji^(l) at inputs x (1-D).
@@ -60,7 +79,7 @@ class LaplacePosterior:
             raise ValueError("gauge must be 'complement' or 'canonical'")
         return self._edge_complement(l, j, i, x)
 
-    def _edge_canonical(self, l, j, i, x):
+    def _edge_canonical(self, l, j, i, x, return_jacobian: bool = False):
         m, layers = self.model, self.model.layers
         lay, P = _layout(m)
         u = torch.as_tensor(x, dtype=layers[0].coef.dtype)
@@ -85,6 +104,8 @@ class LaplacePosterior:
 
         theta = torch.cat([p.detach().reshape(-1) for p in m.parameters()])
         J = torch.func.jacfwd(values)(theta).cpu().numpy()
+        if return_jacobian:
+            return values(theta).cpu().numpy(), J
         sd = np.sqrt(np.maximum(np.einsum("np,pq,nq->n", J, self.cov, J), 0.0))
         return values(theta).cpu().numpy(), sd
 
@@ -127,7 +148,19 @@ def laplace_posterior(model: KAN, X, y, *, prior_precision: float = 1e-6, max_sa
     cov = sigma2 * Qp @ Ainv @ Qp.T
     ev = np.linalg.eigvalsh(A)
     excess = bool((ev < 1e-9 * ev.max()).sum() > 0)
-    lp = LaplacePosterior(m, X, sigma2, lam, cov, p_eff, excess)
+    # centre of the Gaussian: the linearised posterior is centred at theta_hat only if theta_hat is a stationary point
+    g_w = Qp.T @ (J.T @ r.reshape(-1))
+    w_bar = -Ainv @ g_w                                               # shift of the centre in quotient coordinates
+    rr = float((r ** 2).sum())
+    tf = float(g_w @ np.linalg.solve(A + 1e-12 * np.trace(A) / A.shape[0] * np.eye(A.shape[0]), g_w) / rr) if rr > 0 else 0.0
+    sd_w = np.sqrt(np.maximum(sigma2 * np.diag(Ainv), 1e-300))
+    shift = float(np.max(np.abs(w_bar) / sd_w)) if rr > 0 else 0.0
+    lp = LaplacePosterior(m, X, sigma2, lam, cov, p_eff, excess, tangent_fraction=min(1.0, tf), centre_shift=shift)
+    if shift > 1.0:
+        lp.warnings.append(f"the model is not at a stationary point of the squared error (tangent fraction {tf:.2g}): "
+                           f"the Gaussian is centred up to {shift:.1f} posterior sd away from the trained parameters; "
+                           "bands and form probabilities are then unreliable (run kanscope.polish, or note that a "
+                           "penalised fit is not a least-squares optimum)")
     if float(resid_g.max()) > 1e-8:
         lp.excess_warning = True                                     # gauge broken (clamping): quotient not exact
     return lp
