@@ -184,7 +184,7 @@ def pursuit_directions(X, y, width: int, K: int, rank: int = 0, **kw):
 def fit_curriculum(model, X, y, *, steps: int = 3000, linear_fraction: float = 0.3, **kw):
     """Train with inner edges restricted to straight lines for the first ``linear_fraction`` of the steps, then free.
     Two cosine schedules; the total number of steps is ``steps``. kw as in ``fit``."""
-    from .model import fit
+    from ..model import fit
     _check_start(model, "fit_curriculum")
     n1, L0 = int(round(linear_fraction * steps)), model.layers[0]
     with torch.no_grad():
@@ -252,7 +252,7 @@ def fit_started(model, X, y, *, val=None, starts=("pursuit", "pursuit2", "curric
     The guards lower the risk of a bad choice; they do not remove it. See also clipped_predictor.
     Cost: len(starts) * race_steps + steps * (number of smooth values of default and challenger) steps plus the search.
     kw as in ``fit``. One hidden layer, one output, polynomial basis."""
-    from .model import fit
+    from ..model import fit
     _check_start(model, "fit_started")
     unknown = set(starts) - {"pursuit", "pursuit2", "curriculum"}
     if unknown:

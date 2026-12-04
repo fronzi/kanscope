@@ -48,3 +48,17 @@ def test_k3_single_output_has_opq_mixing():
         r = kl.local_rank(m, torch.rand(2000, widths[0]) * 2 - 1)
         assert r["max_clamped_fraction"] == 0
         assert r["excess"] == expected, (widths, r["excess"])
+
+
+def test_experimental_tools_are_only_reachable_through_the_subpackage():
+    import pytest
+    import kanscope as ks
+    from kanscope import experimental as kx
+    for name in kx.__all__:
+        assert hasattr(kx, name)
+        with pytest.raises(AttributeError, match="kanscope.experimental"):
+            getattr(ks, name)
+    with pytest.raises(AttributeError):
+        ks.no_such_function
+    for name in ("refit_study", "input_scores", "explanation_report", "consensus_align", "resample", "polish"):
+        assert hasattr(ks, name)

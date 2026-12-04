@@ -32,7 +32,7 @@ import numpy as np
 import torch
 from scipy import stats
 
-from .laplace import LaplacePosterior, laplace_posterior
+from ..laplace import LaplacePosterior, laplace_posterior
 
 
 @dataclass

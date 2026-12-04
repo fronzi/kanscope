@@ -5,7 +5,7 @@ import torch
 
 import kanscope as ks
 from kanscope.gauge import random_gauge
-from kanscope.starts import pursuit, stuck_check
+from kanscope.experimental.starts import pursuit, stuck_check
 
 torch.set_default_dtype(torch.float64)
 W0 = np.array([0.6, 0.0, -0.5, -0.6])
@@ -91,7 +91,7 @@ def test_gauge_invariance_and_inputs():
 # ---------------------------------------------------------------- starting points
 
 def test_set_directions_is_the_planted_index_model():
-    from kanscope.starts import set_directions
+    from kanscope.experimental.starts import set_directions
     X, y = data("bump")
     m = ks.KAN([4, 1, 1], K=6, seed=0, domain=(-1.8, 1.8))
     mse = set_directions(m, torch.tensor(X), torch.tensor(y), [W0])
@@ -106,7 +106,7 @@ def test_set_directions_is_the_planted_index_model():
 
 
 def test_pursuit_directions_find_two_indices():
-    from kanscope.starts import pursuit_directions
+    from kanscope.experimental.starts import pursuit_directions
     r = np.random.default_rng(0)
     X = r.normal(size=(3000, 4))
     y = 2 * np.cos(1.5 * X[:, 0]) + 0.4 * X[:, 2] ** 2 + 0.05 * r.normal(size=3000)
@@ -116,7 +116,7 @@ def test_pursuit_directions_find_two_indices():
 
 
 def test_curriculum_keeps_inner_edges_linear_in_the_first_stage():
-    from kanscope.starts import fit_curriculum
+    from kanscope.experimental.starts import fit_curriculum
     X, y = data("linear")
     m = ks.KAN([4, 1, 1], K=6, seed=0, domain=(-1.8, 1.8))
     fit_curriculum(m, torch.tensor(X), torch.tensor(y), steps=20, linear_fraction=1.0)
@@ -126,7 +126,7 @@ def test_curriculum_keeps_inner_edges_linear_in_the_first_stage():
 
 
 def test_fit_started_default_only_is_fit():
-    from kanscope.starts import fit_started
+    from kanscope.experimental.starts import fit_started
     X, y = (torch.tensor(a) for a in data("additive", n=200))
     a, b = (ks.KAN([4, 1, 1], K=5, seed=0, domain=(-1.8, 1.8)) for _ in range(2))
     ks.fit(a, X, y, steps=60)
@@ -135,7 +135,7 @@ def test_fit_started_default_only_is_fit():
 
 
 def test_fit_started_escapes_and_applies_the_guards():
-    from kanscope.starts import fit_started, paired_z
+    from kanscope.experimental.starts import fit_started, paired_z
     X, y = (torch.tensor(a) for a in data("bump", n=800))
     val = tuple(torch.tensor(a) for a in data("bump", n=400, seed=1))
     m = ks.KAN([4, 1, 1], K=6, seed=0, domain=(-1.8, 1.8))
@@ -161,7 +161,7 @@ def test_fit_started_escapes_and_applies_the_guards():
 
 
 def test_paired_z_known_answer():
-    from kanscope.starts import paired_z
+    from kanscope.experimental.starts import paired_z
     f = lambda c: (lambda Z: c * torch.ones(len(Z), 1))
     y = torch.tensor([0., 1., 2., 3.])
     d = (y - 0) ** 2 - (y - 1.5) ** 2
@@ -170,7 +170,7 @@ def test_paired_z_known_answer():
 
 
 def test_clipped_predictor():
-    from kanscope.starts import clipped_predictor
+    from kanscope.experimental.starts import clipped_predictor
     X, y = data("linear")
     m = index_model(X, y, W0)
     Xt = torch.tensor(X)

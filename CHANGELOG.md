@@ -1,6 +1,18 @@
 # Changelog
 
 ## 0.2.0b1 (beta, 2026-12-04, not released)
+Reorganisation (branch `reorg-experimental`, 2026-12-04):
+- New subpackage `kanscope.experimental` for tools whose benefit is not established: `shape_tests`, `edge_test`,
+  `pursuit`, `stuck_check`, `set_directions`, `pursuit_directions`, `fit_curriculum`, `fit_started`, `clipped_predictor`,
+  `fit_anchored`, `AnchoredKAN`, `losses`. They are no longer in the top-level namespace; `kanscope.<name>` raises an
+  error that points to the new place. The code of the tools is unchanged.
+- Kept in the main namespace: `LaplacePosterior.edge(gauge="canonical")`, `refit_study`, `input_scores`,
+  `explanation_report`, `consensus_align`, `resample`, the warnings of `fit`.
+- Manual: chapters 10 (uncertainty bands), 11 (refit study) and 12 (experimental tools, with the measured numbers).
+- Measured while writing chapter 11 (8 synthetic datasets, [4,1], 10 refits): relevant inputs "above null" in 16 of 16;
+  inputs that do nothing "at null" in 11 of 16, "unclear" in 4, wrongly "above null" in 1. Refits of one dataset
+  are not independent tests.
+
 Defaults of 0.1.1 are unchanged: `ks.fit`, `LaplacePosterior.edge` and `symbolic_posterior` give the same numbers unless a new option is used.
 
 Correction of a defect (opt-in)
