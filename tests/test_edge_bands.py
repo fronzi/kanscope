@@ -103,3 +103,48 @@ def test_monte_carlo_through_the_library_canonicalisation():
     for e, d in draws.items():
         mc, sd = np.std(d, axis=0) / scale, lp.edge(*e, u, gauge="canonical")[1]
         assert np.allclose(mc, sd, rtol=0.12), (e, mc / sd)                  # 600 draws: relative error of an sd about 3 %
+
+
+def test_canonical_coefficient_covariance_matches_the_canonical_band():
+    # the band from the canonical coefficient covariance must equal the band of edge(gauge="canonical")
+    import numpy as np
+    import torch
+    import kanscope as ks
+    torch.manual_seed(0)
+    X = torch.rand(600, 3, dtype=torch.float64) * 2 - 1
+    f = torch.exp(torch.sin(np.pi * X[:, 0]) + X[:, 1] ** 2)
+    y = f + 0.2 * f.std() * torch.randn(600, dtype=torch.float64)
+    box = (-torch.ones(3, dtype=torch.float64), torch.ones(3, dtype=torch.float64))
+    m = ks.KAN([3, 1, 1], K=6, seed=0, domain=box)
+    ks.fit(m, X, y, steps=800, support=box)
+    lp = ks.laplace_posterior(m, X, y)
+    for l, i in ((0, 0), (0, 1), (1, 0)):
+        L = lp.model.layers[l]
+        h = lp.edge_inputs(l)[:, i]
+        grid = torch.linspace(float(h.min()) * 0.95, float(h.max()) * 0.95, 9, dtype=torch.float64)
+        _, sd = lp.edge(l, 0, i, grid, gauge="canonical")
+        _, C = lp.edge_coef(l, 0, i, gauge="canonical")
+        with torch.no_grad():
+            B = L.basis(L.t(grid[:, None].expand(-1, L.d_in)))[:, i, :].numpy()
+        sd_c = np.sqrt(np.maximum(np.einsum("nk,kl,nl->n", B, C, B), 0))
+        assert np.allclose(sd_c, sd, rtol=1e-5, atol=1e-9 * sd.max())
+    _, C0 = lp.edge_coef(0, 0, 0)                                    # default is unchanged: the plain block
+    assert C0.shape == C.shape and not np.allclose(C0, lp.edge_coef(0, 0, 0, gauge="canonical")[1])
+    with pytest.raises(ValueError):
+        lp.edge_coef(0, 0, 0, gauge="other")
+
+
+def test_laplace_posterior_reports_a_model_that_is_not_stationary():
+    import numpy as np
+    import torch
+    import kanscope as ks
+    torch.manual_seed(1)
+    X = torch.rand(400, 2, dtype=torch.float64) * 2 - 1
+    y = torch.sin(3 * X[:, 0]) + X[:, 1] ** 2 + 0.05 * torch.randn(400, dtype=torch.float64)
+    m = ks.KAN([2, 1], K=6, seed=0)
+    ks.fit(m, X, y, steps=40)
+    early = ks.laplace_posterior(m, X, y)
+    assert early.tangent_fraction > 0.5 and early.centre_shift > 1 and early.warnings
+    ks.polish(m, X, y)
+    done = ks.laplace_posterior(m, X, y)
+    assert done.tangent_fraction < 1e-8 and done.centre_shift < 1e-3 and not done.warnings

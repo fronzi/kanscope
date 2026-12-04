@@ -164,7 +164,7 @@ def _imitated_polynomial(gb, u, names):
 
 
 def edge_forms(lp: LaplacePosterior, l: int, j: int, i: int, forms=None, prior=None, n_tau: int = 25,
-               tau_range=(1e-4, 1.0), tau_max: float = 0.03, degenerate: str = "keep"):
+               tau_range=(1e-4, 1.0), tau_max: float = 0.03, degenerate: str = "keep", gauge: str = "complement"):
     """Posterior over symbolic forms of canonical edge (l, j, i) (see module docstring).
 
     Coefficient-space likelihood with model discrepancy: R c_hat ~ N(R c(theta), R Sigma_c R^T + tau^2 R G^-1 R^T),
@@ -191,7 +191,7 @@ def edge_forms(lp: LaplacePosterior, l: int, j: int, i: int, forms=None, prior=N
         B = L.basis(L.t(xt[:, None].expand(-1, L.d_in)))[:, i, :].cpu().numpy()
         node = L.edges(lp.edge_inputs(l))[:, j, :].sum(-1).cpu().numpy()
     N, K = B.shape
-    c_hat, C = lp.edge_coef(l, j, i)
+    c_hat, C = lp.edge_coef(l, j, i, gauge=gauge)
     u0 = L.basis.constant_coeffs().cpu().numpy()
     Qc, _ = np.linalg.qr(np.column_stack([u0 / np.linalg.norm(u0), np.eye(K)]))
     R = Qc[:, 1:K].T                                            # (K-1, K), rows orthogonal to the constant
@@ -352,11 +352,14 @@ def _to_x(name, th, mu, sd, umin):
 
 
 def symbolic_posterior(model, X, y, *, edges=None, forms=None, prior_precision: float = 1e-6,
-                       degenerate: str = "keep"):
+                       degenerate: str = "keep", gauge: str = "complement"):
     """Laplace posterior (canonical gauge) + form posterior for every edge (or the listed (l, j, i) edges).
-    Returns (LaplacePosterior, {edge: EdgeForms}). degenerate: see edge_forms."""
+    Returns (LaplacePosterior, {edge: EdgeForms}). degenerate: see edge_forms.
+    gauge: covariance of the edge coefficients, "complement" (default, 0.1.1) or "canonical" (covariance of the canonical
+    edge; see LaplacePosterior.edge_coef). The probabilities say how compatible an edge of THIS trained model is with a
+    form, given the form library, the priors and the discrepancy model; they are not probabilities that a law is true."""
     lp = laplace_posterior(model, X, y, prior_precision=prior_precision)
     m = lp.model
     if edges is None:
         edges = [(l, j, i) for l, L in enumerate(m.layers) for j in range(L.d_out) for i in range(L.d_in)]
-    return lp, {e: edge_forms(lp, *e, forms=forms, degenerate=degenerate) for e in edges}
+    return lp, {e: edge_forms(lp, *e, forms=forms, degenerate=degenerate, gauge=gauge) for e in edges}

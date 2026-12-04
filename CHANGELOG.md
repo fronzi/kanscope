@@ -9,6 +9,15 @@ Reorganisation (branch `reorg-experimental`, 2026-12-04):
 - Kept in the main namespace: `LaplacePosterior.edge(gauge="canonical")`, `refit_study`, `input_scores`,
   `explanation_report`, `consensus_align`, `resample`, the warnings of `fit`.
 - Manual: chapters 10 (uncertainty bands), 11 (refit study) and 12 (experimental tools, with the measured numbers).
+- `LaplacePosterior.edge_coef(gauge="canonical")`, `edge_forms(gauge=)`, `symbolic_posterior(gauge=)`: the form posterior
+  can use the covariance of the canonical edge (default "complement", as in 0.1.1). In a 24-model check the two give
+  the same coverage (108/108); the MAP form changes only on the outer exponential edge (3 of 12 models).
+- `laplace_posterior` now reports `tangent_fraction` and `centre_shift` and fills `warnings` when the model is not at a
+  stationary point of the squared error (the Gaussian is then not centred at the trained parameters). In the same check
+  all 12 two-layer models trained by Adam for 3000 steps were flagged.
+- `plot_sobol`: the cells of the interaction heatmap are outlined.
+- Wording of the identifiability report: a persistent positive excess is "continuous local non-identifiability beyond
+  the gauge", not necessarily a symmetry; a negative excess can have several causes.
 - Measured while writing chapter 11 (8 synthetic datasets, [4,1], 10 refits): relevant inputs "above null" in 16 of 16;
   inputs that do nothing "at null" in 11 of 16, "unclear" in 4, wrongly "above null" in 1. Refits of one dataset
   are not independent tests.
