@@ -3,7 +3,7 @@ import numpy as np
 import torch
 
 import kanscope as ks
-from kanscope.curvature import edge_test, shape_tests
+from kanscope.experimental.curvature import edge_test, shape_tests
 from kanscope.gauge import random_gauge
 
 torch.set_default_dtype(torch.float64)

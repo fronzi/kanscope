@@ -5,7 +5,8 @@ import numpy as np
 import torch
 
 import kanscope as ks
-from kanscope import losses, resample
+from kanscope import resample
+from kanscope.experimental import losses
 
 torch.set_default_dtype(torch.float64)
 
@@ -77,7 +78,7 @@ def test_anchor_limit_is_linear_mos():
     g = torch.Generator().manual_seed(2)
     X = torch.randn(600, 3, generator=g)
     y = X @ torch.tensor([1.0, -0.5, 0.2]) + 0.6 * X[:, 0] ** 2 + 0.3 * torch.randn(600, generator=g)
-    m = ks.fit_anchored([3, 1, 1], X, y, slope=1e4, steps=1500)
+    m = ks.experimental.fit_anchored([3, 1, 1], X, y, slope=1e4, steps=1500)
     with torch.no_grad():
         assert float((m(X) - _ols(X, y)).abs().max()) < 0.02
         assert float(m.nonlinear_fraction(X)) < 1e-3
@@ -87,7 +88,7 @@ def test_anchor_finds_the_nonlinear_part():
     g = torch.Generator().manual_seed(2)
     X = torch.randn(600, 3, generator=g)
     y = X @ torch.tensor([1.0, -0.5, 0.2]) + 0.6 * X[:, 0] ** 2 + 0.3 * torch.randn(600, generator=g)
-    m = ks.fit_anchored([3, 1], X, y, curvature=1e-3, steps=1500)
+    m = ks.experimental.fit_anchored([3, 1], X, y, curvature=1e-3, steps=1500)
     with torch.no_grad():
         mse, lin = float(((m(X)[:, 0] - y) ** 2).mean()), float(((_ols(X, y)[:, 0] - y) ** 2).mean())
         truth = 0.72 / (1.29 + 0.72)                               # Var(0.6 x^2) = 0.72; linear part 1.29

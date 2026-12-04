@@ -34,6 +34,9 @@ From a clone, for development: `pip install -e .[dev]`
 
 **User manual with runnable examples:** [docs/manual](https://github.com/fronzi/kanscope/blob/main/docs/manual/README.md)
 
+Tools whose benefit is not established yet live in `kanscope.experimental`, with their measured status
+([manual, chapter 12](https://github.com/fronzi/kanscope/blob/main/docs/manual/12_experimental.md)).
+
 ## Quick start
 
 ```python

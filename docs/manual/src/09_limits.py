@@ -126,4 +126,4 @@ print(f"test nRMSE after polish: {test_error(model):.4f}")
 #
 # The numbers behind these statements are in [validation.md](../validation.md).
 #
-# Back to the [index](README.md).
+# Next: [10. Uncertainty bands of an edge](10_edge_bands.md)

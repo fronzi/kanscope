@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import torch
 
-from .model import KAN, fit
+from ..model import KAN, fit
 
 
 class AnchoredKAN(torch.nn.Module):
