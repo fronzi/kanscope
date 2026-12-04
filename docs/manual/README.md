@@ -30,6 +30,7 @@ torch.set_default_dtype(torch.float64)
 | 7 | [Units of measure](07_units.md) | build models that respect physical units |
 | 8 | [Models trained with pykan](08_pykan.md) | import a pykan model |
 | 9 | [Limits and common mistakes](09_limits.md) | handle noise, check that training converged, know what each tool cannot say |
+| 10 | [Uncertainty bands of an edge](10_edge_bands.md) | put a band around an edge, and know where it can be trusted |
 
 ## A suggested workflow
 
@@ -61,5 +62,5 @@ writes these pages, so the outputs cannot drift from the code. The test suite ru
 python tools/build_manual.py
 ```
 
-The outputs shown were produced with kanscope 0.1.1, Python 3.10, PyTorch 2.2 and NumPy 1.26 on an Apple M1 Pro.
+The outputs shown were produced with kanscope 0.1.2, Python 3.10, PyTorch 2.2 and NumPy 1.26 on an Apple M1 Pro.
 Other versions can change the last digits.
