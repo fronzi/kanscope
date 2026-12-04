@@ -365,6 +365,9 @@ def plot_sobol(report, *, input_names=None, output=0, reference=None, theme=None
                 v = S2[i, j]
                 bx.text(j, i, f"{v:.3f}" if abs(v) >= 5e-4 else "0", ha="center", va="center",
                         color="white" if v > 0.6 * vmax else COLORS["ink"], fontsize="small")
+                # outline every shown cell: cells near zero are almost white and would not stand out from the page
+                bx.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False, edgecolor=COLORS["faint"],
+                                           linewidth=0.6, zorder=3, clip_on=False))
         bx.set_xticks(range(n - 1), names[1:])
         bx.set_yticks(range(n - 1), names[:-1])
         bx.tick_params(length=0, which="both")

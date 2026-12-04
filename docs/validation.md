@@ -27,6 +27,19 @@ The full records (protocols, per-run JSON, logs, figures) are kept in the author
 | Same, joint-distribution indices, 5 splits × 5 seeds | main-effect index reproducible (sd ≤ 0.007); independent total index sd ≤ 0.015 except one input (0.042, **not supported** for that input) |
 | Symbolic posterior on that model | "undetermined" for all input edges (weakly identified model) |
 
+## Checks made after the first release (post hoc, December 2026)
+| study | result |
+|---|---|
+| Convergence of the training (0.1.1) | 4 of 5 Poisson-ratio models were not at a stationary point; after `polish` the 5 seeds give the same function and the exact law (a = -0.7491, b = 0.5003, centre 1.0965) |
+| `polish` on four noiseless tasks | test nRMSE 5 to 80 times lower in 20 of 20 runs; **without `smooth` and `val` it made a noisy fit worse in 3 of 5 seeds** |
+| Gradient boosting with the same dependent-input indices, real data | same main-effect index and same accuracy as the KAN; gradient boosting is **more reproducible** on the independent total index |
+| Degenerate forms (`degenerate="merge"`) | linear edges labelled correctly in 30 of 30 cases (10 of 30 without) |
+| Covariance of the canonical edge (0.1.2), 24 models | same coverage (108/108) with both covariances; MAP changes only on the outer exponential edge |
+| Calibration after `polish`, 30 two-layer models, 120 edges | canonical covariance: coverage 120/120, MAP correct on 119; default covariance: coverage 113/120, 9 real inner edges **"undetermined"** |
+| Stationarity of the calibration models | all 30 two-layer models trained by Adam (3000 steps) **were not stationary**; 27 of 30 after `polish` |
+
+Recommended use for a model with a hidden layer: `polish`, then `symbolic_posterior(..., gauge="canonical")`.
+
 ## Standing limits
 - Exact Sobol: independent inputs, polynomial bases, depth ≤ 2. Otherwise quadrature (few inputs) or Monte Carlo.
 - `sobol_dependent`: nearest-neighbour estimate of population indices; it depends on k (on the real data it moved by

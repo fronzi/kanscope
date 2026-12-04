@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.2 (2026-12-05)
+Corrections that follow an external review of the article. Defaults of 0.1.1 are unchanged; everything new is an
+option, a report field or a warning. None of the experimental tools of the 0.2 development line is included.
+
+- `LaplacePosterior.edge(gauge="canonical")` and `edge_coef(gauge="canonical")`: band and coefficient covariance of
+  the canonical edge (delta method through the canonicalisation). The default `gauge="complement"` is the covariance
+  on the Euclidean complement of the gauge orbit, as in 0.1.1; it is not the covariance of the plotted edge and is 4
+  to 6 times too wide on the inner edges of a one-hidden-node model.
+- `edge_forms(gauge=)`, `symbolic_posterior(gauge=)`: the form posterior can use the canonical covariance.
+  Calibration on 30 two-layer models (120 edges): after `polish` and with `gauge="canonical"`, coverage 120/120 and
+  the MAP form correct on 119; after `polish` with the default covariance, coverage 113/120 and 9 real inner edges
+  reported "undetermined". `symbolic_posterior` warns when the default is used on a model with a hidden layer.
+- `laplace_posterior` reports `tangent_fraction` and `centre_shift`, and fills `warnings` when the model is not at a
+  stationary point of the squared error (the Gaussian is then not centred at the trained parameters). All 30 two-layer
+  models trained by Adam for 3000 steps were flagged; 27 of 30 were stationary after `polish`.
+- Identifiability report: a persistent positive excess is described as continuous local non-identifiability beyond
+  the gauge, not necessarily a symmetry; a negative excess can have several causes.
+- `plot_sobol`: the cells of the interaction heatmap are outlined.
+- Manual: chapter 10, uncertainty bands of an edge.
+
 ## 0.1.1 (2026-12-02)
 Defaults of the functions of 0.1.0 are unchanged, except the two `sobol` items marked below.
 
