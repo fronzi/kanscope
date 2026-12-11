@@ -84,7 +84,7 @@ for polynomial edges, the per-edge symbolic posterior, and the pre-specified val
 
 KanScope was conceived and directed by the author, who chose its methods, designed the pre-specified tests and
 checked the results. An AI coding assistant (Claude, Anthropic) was used to help write the code, tests and
-documentation, including the theory note. The library is checked by automated tests, and its main claims by pre-specified numerical studies.
+documentation. The library is checked by automated tests, and its main claims by pre-specified numerical studies.
 
 ## Licence and citation
 
