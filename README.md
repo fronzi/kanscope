@@ -22,7 +22,7 @@ is actually determined by the model and the data:
 | `kanscope.viz` | publication figures in two themes, with data and caveat files |
 
 Status: **beta (0.2.0b1)**, not released on PyPI or Zenodo; the last release is 0.1.1. The functions added in the beta are
-opt-in and several are experimental: read their measured limits in the [changelog](CHANGELOG.md). Last release archived on Zenodo: [10.5281/zenodo.24672421](https://doi.org/10.5281/zenodo.24672421) (all versions). Developed with AI assistance (see "How this was built").
+opt-in and several are experimental: read their measured limits in the [changelog](CHANGELOG.md). Last release archived on Zenodo: [10.5281/zenodo.24672421](https://doi.org/10.5281/zenodo.24672421) (all versions).
 
 ## Install
 
@@ -82,8 +82,9 @@ for polynomial edges, the per-edge symbolic posterior, and the pre-specified val
 
 ## How this was built
 
-The code, tests and the theory note in `docs/theory/` were written with the assistance of Claude (Anthropic),
-under the direction of the author, and validated by automated tests and pre-specified numerical studies.
+KanScope was conceived and directed by the author, who chose its methods, designed the pre-specified tests and
+checked the results. An AI coding assistant (Claude, Anthropic) was used to help write the code, tests and
+documentation, including the theory note. The library is checked by automated tests, and its main claims by pre-specified numerical studies.
 
 ## Licence and citation
 
