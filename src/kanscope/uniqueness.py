@@ -205,7 +205,16 @@ def check_hypotheses(model: KAN, X, *, tol: float = 1e-3) -> HypothesisReport:
     """Read the hypotheses (H2), (H2'), (H3) of the uniqueness and width theorems on a network [n, m, 1].
 
     All quantities are computed on the sample X and are gauge invariant. ``tol`` is the margin below which a
-    hypothesis is reported as not holding; 1e-3 is a convention, not a calibrated value."""
+    hypothesis is reported as not holding; 1e-3 is a convention, not a calibrated value.
+
+    Measured limits (3 seeds per law, width-2 networks trained on values and gradients; evidence, not a validation):
+    - a law with one exactly quadratic outer function gave ``not_quadratic`` 1.1e-3 to 1.8e-3 on the trained
+      networks, above the default tol, against 0.019 to 0.067 for a law without one: read the numbers, and use a
+      larger tol (the two groups were separated between 2e-3 and 1.8e-2 in that study);
+    - ``independence`` is a conditioning number: x and x^2 on [1, 2] give 3.7e-3 although (H3) holds, and trained
+      networks gave 1e-6 to 4e-4 both when (H3) held and when it failed. ``h3`` did not decide (H3) there;
+    - a network of the right width fitted to 0.3 % did not have the node structure of the law when one node was
+      weak. The hypotheses are then read on a different representation."""
     L0, L1 = _two_layer(model)
     reg = uniqueness_regime(model.widths)
     notes = []
@@ -327,7 +336,12 @@ def detect_width(fn, X, *, block: int | None = None, rtol: float = 1e-8, noise: 
         n allows, otherwise the width is not decided;
       - on a trained network the derivatives are those of the network. A wide network trained on a function of
         width m has blocks of full numerical rank at rtol = 1e-8; what it says about m depends on ``noise``;
-      - nodes with a small share of the signal give small singular values and are missed first."""
+      - nodes with a small share of the signal give small singular values and are missed first.
+
+    Measured limits on ensembles of 3 wide networks, noise = standard error of the mean Hessian entry (evidence):
+    with values only no second node was found in 4 of 4 two-node laws (Hessian errors of 30 % to 340 %); with
+    gradient data it was found when sigma_2 / sigma_1 of the exact law was above about 1e-2 (2 of 4). No node was
+    added in error. At rtol = 1e-8 all 30 trained wide networks were saturated."""
     n = X.shape[1]
     k = n // 2 if block is None else int(block)
     if k < 1 or 2 * k > n:

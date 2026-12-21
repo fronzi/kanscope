@@ -207,3 +207,47 @@ def test_distill_reports_every_restart():
     assert "seed 0" in rep.summary()
     Xt = sample(4, 300, seed=9)                                # the returned student is in the units of the teacher
     assert float((student(Xt)[:, 0] - f_m2(Xt)).pow(2).mean().sqrt() / f_m2(Xt).std()) < 0.05
+
+
+# ---- 5. outside the scope of the theorems --------------------------------------------------------------------
+def test_bspline_network_is_reported_as_not_analytic():
+    m = ks.KAN([4, 2, 1], basis="bspline", grid=6, order=3, seed=0, domain=(1.0, 2.0))
+    X = sample(4, 600)
+    m.refresh_domains(X, 0.25, support=(torch.ones(4), 2 * torch.ones(4)))
+    r = ks.check_hypotheses(m, X)
+    assert not r.analytic and not r.supported
+    assert any("B-spline" in n for n in r.notes)
+
+
+def test_clamped_network_is_reported_as_not_analytic():
+    m = ks.KAN([4, 2, 1], K=6, seed=0, domain=(1.0, 2.0), init_scale=1.0, hidden_domain=(-0.01, 0.01))
+    r = ks.check_hypotheses(m, sample(4))
+    assert r.clamped > 0 and not r.analytic and not r.supported
+
+
+@pytest.mark.parametrize("widths", [[4, 2, 2], [4, 2, 2, 1], [4, 1]])
+def test_functions_for_two_layers_refuse_other_architectures(widths):
+    m = ks.KAN(widths, seed=0, domain=(1.0, 2.0))
+    assert ks.uniqueness_regime(widths).regime == "no-theorem"
+    with pytest.raises(ValueError):
+        ks.check_hypotheses(m, sample(4))
+
+
+def test_detect_width_accepts_any_scalar_function_but_not_bad_blocks():
+    deep = ks.KAN([4, 2, 2, 1], K=5, seed=0, domain=(1.0, 2.0))
+    rep = ks.detect_width(deep, sample(4))                   # a rank of mixed derivatives, no claim about depth
+    assert 0 <= rep.width <= 2
+    with pytest.raises(ValueError):
+        ks.detect_width(f_m1, sample(4), block=3)
+    with pytest.raises(ValueError):
+        ks.detect_width(f_m1, sample(1, 50))
+
+
+def test_sobolev_fit_refuses_several_outputs_and_custom_losses():
+    X = sample(4, 50)
+    with pytest.raises(ValueError):
+        ks.fit(ks.KAN([4, 2, 2], seed=0), X, torch.zeros(50, 2), steps=1, dy=torch.zeros(50, 4))
+    with pytest.raises(ValueError):
+        ks.fit(ks.KAN([4, 2, 1], seed=0), X, torch.zeros(50), steps=1, dy=torch.zeros(50, 4), loss=lambda a, b: (a - b).abs().mean())
+    with pytest.raises(ValueError):
+        ks.fit(ks.KAN([4, 2, 1], seed=0), X, torch.zeros(50), steps=1, dy=torch.zeros(50, 4), sobolev=-1.0)
