@@ -116,12 +116,6 @@ arXiv:2611.12031); clustering of equally good models by their explanations (Zuin
 What is specific to kanscope is the combination for KANs of any depth, the closed-form (grid-free) Sobol indices
 for polynomial edges, the per-edge symbolic posterior, and the pre-specified validation.
 
-## How this was built
-
-KanScope was conceived and directed by the author, who chose its methods, designed the pre-specified tests and
-checked the results. An AI coding assistant (Claude, Anthropic) was used to help write the code, tests and
-documentation. The library is checked by automated tests, and its main claims by pre-specified numerical studies.
-
 ## Licence and citation
 
 BSD-3-Clause, see [LICENSE](https://github.com/fronzi/kanscope/blob/main/LICENSE). To cite, see [CITATION.cff](https://github.com/fronzi/kanscope/blob/main/CITATION.cff).

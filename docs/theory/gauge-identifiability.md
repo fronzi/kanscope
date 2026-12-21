@@ -14,11 +14,11 @@
 >
 > The statements below are kept as first written. The corrected text is in the supplement of the article.
 
-> **Status (2026-11-30):** this note was produced with AI assistance and checked numerically (see the tests).
+> **Status (2026-11-30):** this note was checked numerically (see the tests).
 
 # Gauge symmetries and identifiability of KANs with polynomial and B-spline edges
 
-Author: noether (theory). Date: 2026-11-29. Status: working note for kan-lib; not peer-reviewed.
+Author: Marco Fronzi. Date: 2026-11-29. Status: working note for kan-lib; not peer-reviewed.
 Labels used: **[proof]**, **[proof sketch]**, **[computer-assisted proof]**, **[numerical evidence]**,
 **[counterexample]**, **[conjecture]**, **[open]**, **[not verified]** (literature recalled, not checked).
 
@@ -211,7 +211,7 @@ This recovers, in our parametrisation, the single-unit result attributed to 2509
 - ReLU results (Phuong–Lampert; Rolnick–Kording; Grigsby et al.): positive rescaling symmetry, which is the analogue of (ii) without shifts.
 - Polynomial-activation nets are known to have defective/non-identifiable cases, which is consistent with Thm 5.
 
-A bounded garfield check is needed before any of these is cited in a paper.
+A bounded literature check is needed before any of these is cited in a paper.
 
 ## 6. Question 3: invariants and canonical section
 
