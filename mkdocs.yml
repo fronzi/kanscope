@@ -1,0 +1,105 @@
+# The web site. Its pages are collected by tools/build_site.py into build/site_src: run that script, not mkdocs alone.
+site_name: kanscope
+site_description: Gauge-invariant interpretability of Kolmogorov-Arnold networks
+site_url: https://fronzi.github.io/kanscope/
+repo_url: https://github.com/fronzi/kanscope
+repo_name: fronzi/kanscope
+edit_uri: ""
+copyright: Marco Fronzi. Code under the BSD-3-Clause licence.
+docs_dir: build/site_src
+site_dir: build/site
+
+theme:
+  name: null
+  custom_dir: docs_theme
+
+extra:
+  open_section: Get started
+  aux_links:
+    - title: Quickstart
+      url: quickstart/
+    - title: Tutorial
+      url: manual/01_first_steps/
+    - title: Reference
+      url: reference/
+    - title: GitHub
+      url: https://github.com/fronzi/kanscope
+
+# The theory page has formulas. They are drawn in the reader's browser by MathJax, loaded from a public server.
+extra_javascript:
+  - js/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.details
+  - pymdownx.arithmatex:
+      generic: true
+
+plugins:
+  - search
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Install: install.md
+      - Quickstart: quickstart.md
+      - "Tutorial: first steps": manual/01_first_steps.md
+  - Guides:
+      - Overview and workflow: manual.md
+      - Canonical form: manual/02_canonical_form.md
+      - Identifiability: manual/03_identifiability.md
+      - Importance of the inputs: manual/04_sobol.md
+      - Several seeds: manual/05_basins.md
+      - Formulas for the edges: manual/06_symbolic.md
+      - Units of measure: manual/07_units.md
+      - Models trained with pykan: manual/08_pykan.md
+      - Uncertainty bands of an edge: manual/10_edge_bands.md
+  - Gallery:
+      - Figures (modern theme): gallery/index.md
+      - Figures (editorial theme): gallery/editorial.md
+      - Caveats: gallery/caveats.md
+  - Validation:
+      - Validation and limits: validation.md
+      - Limits and common mistakes: manual/09_limits.md
+      - What it does not do: limits.md
+  - Reference:
+      - Modules: reference/index.md
+      - alignment: reference/alignment.md
+      - anchor: reference/anchor.md
+      - basins: reference/basins.md
+      - basis: reference/basis.md
+      - benchmarks: reference/benchmarks.md
+      - certificate: reference/certificate.md
+      - convergence: reference/convergence.md
+      - curvature: reference/curvature.md
+      - explain: reference/explain.md
+      - gauge: reference/gauge.md
+      - identifiability: reference/identifiability.md
+      - interop: reference/interop.md
+      - laplace: reference/laplace.md
+      - layers: reference/layers.md
+      - losses: reference/losses.md
+      - model: reference/model.md
+      - regularise: reference/regularise.md
+      - resample: reference/resample.md
+      - sobol: reference/sobol.md
+      - starts: reference/starts.md
+      - symbolic: reference/symbolic.md
+      - units: reference/units.md
+      - viz.export: reference/viz.export.md
+      - viz.model: reference/viz.model.md
+      - viz.plots: reference/viz.plots.md
+      - viz.qa: reference/viz.qa.md
+      - viz.style: reference/viz.style.md
+      - Theory: theory.md
+      - Related work: related-work.md
+      - Changes: changelog.md

@@ -1,0 +1,4 @@
+# What tools/build_site.py --build needs. The pages are read from the source files: torch is not needed.
+mkdocs==1.6.1
+pymdown-extensions==10.21.3
+Pygments==2.21.0

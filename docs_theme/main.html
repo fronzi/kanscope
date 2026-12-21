@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page and page.title and not page.is_homepage %}{{ page.title }} - {% endif %}{{ config.site_name }}</title>
+  {% if config.site_description %}<meta name="description" content="{{ config.site_description }}">{% endif %}
+  {% if page and page.canonical_url %}<link rel="canonical" href="{{ page.canonical_url }}">{% endif %}
+  <link rel="icon" href="{{ 'assets/favicon.png'|url }}">
+  <link rel="stylesheet" href="{{ 'css/site.css'|url }}">
+  <link rel="stylesheet" href="{{ 'css/code.css'|url }}">
+  {% for path in config.extra_css %}<link rel="stylesheet" href="{{ path|url }}">
+  {% endfor %}
+</head>
+<body>
+{% macro item(entry) %}
+  {% if entry.children %}
+  <li class="nav-list-item">
+    <details{% if entry.active or (page and page.is_homepage and entry.title == config.extra.open_section) %} open{% endif %}>
+      <summary class="nav-list-link{% if entry.active %} parent{% endif %}">{{ entry.title }}</summary>
+      <ul class="nav-list">
+        {% for child in entry.children %}{{ item(child) }}{% endfor %}
+      </ul>
+    </details>
+  </li>
+  {% else %}
+  <li class="nav-list-item"><a class="nav-list-link{% if entry.active %} active{% endif %}" href="{{ entry.url|url }}">{{ entry.title }}</a></li>
+  {% endif %}
+{% endmacro %}
+<div class="side-bar">
+  <div class="site-header">
+    <a class="site-title" href="{{ nav.homepage.url|url }}">
+      <img class="only-light" src="{{ 'assets/logo.png'|url }}" alt="{{ config.site_name }}">
+      <img class="only-dark" src="{{ 'assets/logo-dark.png'|url }}" alt="{{ config.site_name }}">
+    </a>
+    <button id="menu-button" class="menu-button" aria-label="Menu" aria-expanded="false">Menu</button>
+  </div>
+  <nav class="site-nav" id="site-nav" aria-label="Main">
+    <ul class="nav-list">
+      {% for entry in nav %}{{ item(entry) }}{% endfor %}
+    </ul>
+  </nav>
+  <footer class="site-footer">{{ config.copyright }}</footer>
+</div>
+<div class="main">
+  <div class="main-header">
+    <div class="search">
+      <label class="search-label" for="mkdocs-search-query">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </label>
+      <input class="search-input" id="mkdocs-search-query" type="search" placeholder="Search {{ config.site_name }}" autocomplete="off" aria-label="Search {{ config.site_name }}">
+      <div class="search-results" id="mkdocs-search-results" data-no-results-text="No results"></div>
+    </div>
+    <nav class="aux-nav" aria-label="Links">
+      <ul class="aux-nav-list">
+        {% for link in config.extra.aux_links %}
+        <li class="aux-nav-list-item"><a href="{% if '://' in link.url %}{{ link.url }}{% else %}{{ link.url|url }}{% endif %}">{{ link.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  </div>
+  <div class="main-content-wrap">
+    <main class="main-content">
+      {% if page %}{{ page.content }}{% endif %}
+    </main>
+    {% if page and (page.previous_page or page.next_page) %}
+    <nav class="page-nav" aria-label="Pages">
+      {% if page.previous_page %}<a class="previous" href="{{ page.previous_page.url|url }}">&larr; {{ page.previous_page.title }}</a>{% else %}<span></span>{% endif %}
+      {% if page.next_page %}<a class="next" href="{{ page.next_page.url|url }}">{{ page.next_page.title }} &rarr;</a>{% endif %}
+    </nav>
+    {% endif %}
+  </div>
+</div>
+<script>var base_url = {{ base_url|tojson }};</script>
+{% for script in config.extra_javascript %}{{ script|script_tag }}
+{% endfor %}
+<script src="{{ 'js/site.js'|url }}"></script>
+</body>
+</html>
