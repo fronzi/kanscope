@@ -422,8 +422,10 @@ def distill(teacher, m: int, X, *, seeds=(0, 1, 2), steps: int = 3000, lr: float
     y, dy = _gradient(teacher, X)
     n_val = max(1, int(round(val_fraction * len(X))))
     tr, va = slice(0, len(X) - n_val), slice(len(X) - n_val, len(X))
-    if domain is None:
-        domain = (X.min(0).values, X.max(0).values)
+    if domain is None:                                          # the data range, widened by 1e-6 of its width so that
+        lo, hi = X.min(0).values, X.max(0).values               # round-off at the extreme rows is not counted as clamping
+        pad = 1e-6 * (hi - lo).clamp_min(1e-300)
+        domain = (lo - pad, hi + pad)
     sd, gr = float(y[va].std()), float(dy[va].pow(2).mean().sqrt())
     mu, sc = float(y[tr].mean()), max(float(y[tr].std()), 1e-300)        # students are trained on (y - mu) / sc
     students, ev, eg = [], [], []

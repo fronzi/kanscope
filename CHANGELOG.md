@@ -19,6 +19,11 @@ New, experimental: `kanscope.prune`. Every function returns the network and a `P
 - `prune_to_unique(model, X, y)`: removes irrelevant inputs, distils to the smallest width within the tolerance, checks the regime
   n >= 2m and the hypotheses, and measures the agreement of restarts. Label "unique regime, restarts agree" or "not determined: why".
 - `compact(model)`: smaller network with the same function. `KANLayer.mask` records removed edges; `fit` keeps them at zero.
+- `prune(..., batch=k)`: removal in groups of up to k edges per step with one refit; a group that breaks a stopping rule is halved.
+- `PrunePath.parameters()`: sizes, coefficients, change, bound, error before and after, settings.
+- Figures (`kanscope.viz`): `plot_prune_path` (cost, accuracy, size against the step), `plot_prune_costs` (cost of every edge, removed
+  edges marked), and `render_prune`, which also writes the networks and edge functions before and after and a parameter table
+  (markdown and JSON), in both themes. `plot_network` and `plot_edges` no longer draw edges removed by pruning.
 - `polish` refuses networks with removed edges (not supported yet).
 Not done: threshold from ensembles and trust test (waiting for a separate study), several outputs, validation on noisy or real data.
 

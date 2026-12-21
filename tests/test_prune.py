@@ -174,3 +174,67 @@ def test_route_reports_not_determined_when_no_width_fits(trained_wide):
 def test_route_refuses_several_outputs():
     with pytest.raises(ValueError):
         ks.prune_to_unique(ks.KAN([3, 2, 2], seed=0), torch.rand(20, 3))
+
+
+# ---- removal in groups ----------------------------------------------------------------------------------------
+def test_groups_respect_the_tolerance_and_take_fewer_steps():
+    m, X = net((4, 4, 1), seed=3)
+    p1, path1 = ks.prune(m, X, tol=0.3)
+    p4, path4 = ks.prune(m, X, tol=0.3, batch=4)
+    assert path4.steps[-1].total_change <= 0.3 and len(path4.steps) < len(path1.steps)
+    assert any(s.action == "edges" and len(s.extra["edges"]) > 1 for s in path4.steps)
+    for s in path4.steps[1:]:
+        assert s.total_change <= s.bound * (1 + 1e-12) + 1e-13
+    assert "tol" in path4.stop                                     # ends on a single edge that does not fit, as batch = 1
+    assert abs(ks.active_structure(p4)[0] - ks.active_structure(p1)[0]) <= 3
+    with pytest.raises(ValueError):
+        ks.prune(m, X, batch=0)
+
+
+def test_group_of_exactly_removable_edges_is_one_step():
+    m, X = net()
+    with torch.no_grad():
+        m.layers[0].coef[:, 1, 1:] = 0.0                       # the three edges of x2 are constants
+    p, path = ks.prune(m, X, tol=1e-10, batch=3)
+    assert path.steps[1].action == "edges" and path.steps[1].n_inputs == 2 and path.steps[1].total_change < 1e-13
+    assert torch.allclose(p(X), m(X), atol=1e-12)
+
+
+def test_parameters_describe_before_and_after():
+    m, X = net()
+    y = m(X)[:, 0].detach()
+    p, path = ks.prune(m, X, y, tol=0.3, batch=2)
+    d = path.parameters()
+    assert d["before"]["edges"] == 12 and d["after"]["edges"] == ks.active_structure(p)[0]
+    assert d["before"]["coefficients"] == 12 * 6 and d["after"]["coefficients"] == d["after"]["edges"] * 6
+    assert d["removed_edges"] == 12 - d["after"]["edges"] and d["total_change"] == path.steps[-1].total_change
+    assert d["settings"]["batch"] == 2 and d["settings"]["tol"] == 0.3 and d["before"]["error"] is not None
+
+
+# ---- figures and descriptive parameters -----------------------------------------------------------------------
+def test_prune_figures_are_written_in_both_themes(tmp_path):
+    import matplotlib
+    matplotlib.use("Agg")
+    from kanscope import viz
+    m, X = net((3, 3, 1))
+    y = m(X)[:, 0].detach()
+    p, path = ks.prune(m, X, y, tol=0.3, batch=2)
+    out = viz.render_prune(path, X, tmp_path / "run", input_names=["a", "b", "c"], formats=("png",), dpi=60)
+    assert set(out) == {"path", "costs", "network_before", "network_after", "edges_before", "edges_after", "parameters"}
+    for th in ("editorial", "modern"):
+        for name in ("path", "costs", "network_before", "network_after", "edges_before", "edges_after"):
+            assert (tmp_path / th / f"run_{name}.png").exists()             # saved, so the overlap check passed
+            assert (tmp_path / th / f"run_{name}_caveats.md").read_text().count("stopped because") == 1
+    md = out["parameters"]["md"].read_text()
+    assert "| edges | 12 |" in md and "stopped because" in md and "| step | action |" in md
+    out2 = viz.render_prune(path, X, tmp_path / "run", formats=("png",), dpi=60)      # nothing is overwritten
+    assert out2["parameters"]["md"] != out["parameters"]["md"]
+
+
+def test_removed_edges_are_marked_absent_for_the_plots():
+    from kanscope import viz
+    m, X = net()
+    p, _ = ks.prune(m, X, tol=0.3)
+    specs = viz.layer_edges(p, X)
+    assert any(s.present is not None and not s.present.all() for s in specs)
+    assert all(s.present is None for s in viz.layer_edges(m, X))

@@ -52,6 +52,27 @@ class PrunePath:
     stop: str = ""
     notes: list = field(default_factory=list)
     result: dict = field(default_factory=dict)                 # prune_to_unique: label, width, agreement, hypotheses
+    settings: dict = field(default_factory=dict)               # the arguments of the run (tol, batch, ...)
+
+    def parameters(self) -> dict:
+        """Descriptive numbers of the run, before and after: sizes, coefficients, changes, errors, settings."""
+        def size(k):
+            s, mm = self.steps[k], self.states[k]
+            coef = int(sum(int(L.mask.sum()) * L.basis.K for L in mm.layers))
+            return dict(widths=list(mm.widths), edges=s.n_edges, hidden_nodes=s.n_nodes, inputs=s.n_inputs,
+                        coefficients=coef, biases=int(sum(L.d_out for L in mm.layers)), error=s.error)
+        acc = [k for k, s in enumerate(self.steps) if s.extra.get("accepted", True)]
+        last = acc[-1]
+        a, b = size(0), size(last)
+        e0, e1 = a["error"], b["error"]
+        return dict(before=a, after=b, steps=len(self.steps) - 1, accepted_steps=len(acc) - 1,
+                    removed_edges=a["edges"] - b["edges"], edges_kept_fraction=b["edges"] / max(a["edges"], 1),
+                    coefficients_kept_fraction=b["coefficients"] / max(a["coefficients"], 1),
+                    total_change=self.steps[last].total_change, bound=self.steps[last].bound,
+                    largest_step_change=max((self.steps[k].step_change for k in acc), default=0.0),
+                    error_ratio=None if e0 is None or e0 == 0 else e1 / e0, stop=self.stop, settings=dict(self.settings),
+                    result={k: v for k, v in self.result.items() if k != "hypotheses"},
+                    hypotheses=self.result.get("hypotheses"), notes=list(self.notes))
 
     def add(self, model, **kw):
         self.steps.append(PruneStep(**kw))
@@ -170,7 +191,8 @@ def _rel(a, b, sd):
 
 
 def prune(model: KAN, X, y=None, *, tol: float = 0.02, val=None, max_error_increase: float | None = None,
-          refit_steps: int = 0, lr: float = 1e-3, max_steps: int | None = None, input_names=None, fit_kwargs=None):
+          refit_steps: int = 0, lr: float = 1e-3, max_steps: int | None = None, input_names=None, fit_kwargs=None,
+          batch: int = 1):
     """Practical pruning: remove edges one at a time, cheapest first, and record the path.
 
     At every step the cost of every present edge is measured (``edge_costs``), the cheapest edge is replaced by its
@@ -181,6 +203,11 @@ def prune(model: KAN, X, y=None, *, tol: float = 0.02, val=None, max_error_incre
       total_change > tol                  (relative RMS distance from the starting function on X; default 0.02), or
       error > (1 + max_error_increase) x starting error      (validation rows ``val=(Xv, yv)``, or (X, y) if val is None),
     or after max_steps removals, or when one edge per output is left.
+    batch: remove up to this many edges per step (the cheapest ones, costs measured once per step), followed by one
+    refit. Faster on large networks. The costs of the edges of a group are measured one at a time, so their joint
+    effect can exceed the sum; the step change recorded is the measured joint one. When a group would break a stopping
+    rule it is halved and tried again, down to a single edge, so the run ends at the same kind of limit as batch = 1
+    (the networks reached can differ, because the order of removal differs).
     Returns (pruned copy, PrunePath); the input model is not modified. Use ``compact`` to get a smaller network
     when whole nodes or inputs were removed.
 
@@ -212,39 +239,51 @@ def prune(model: KAN, X, y=None, *, tol: float = 0.02, val=None, max_error_incre
                  error=error(mm), n_edges=ne, n_nodes=nn, n_inputs=ni, extra=extra or {})
         return f
 
-    path = PrunePath()
+    if batch < 1:
+        raise ValueError("batch must be >= 1")
+    path = PrunePath(settings=dict(kind="prune", tol=tol, max_error_increase=max_error_increase, refit_steps=refit_steps,
+                                   batch=batch, max_steps=max_steps, rows=len(X), data=y is not None))
     prev = record(path, m, "start", "starting network", f0, 0.0)
     e0 = path.steps[0].error
     n_out = m.layers[-1].d_out
-    k = 0
+    k, size = 0, batch
     while True:
         if max_steps is not None and k >= max_steps:
             path.stop = f"max_steps = {max_steps} reached"
             break
         costs = edge_costs(m, X, scale=sd0)
-        best = min(((float(C[j, i]), l, j, i) for l, C in enumerate(costs) for j, i in zip(*np.nonzero(~np.isnan(C)))),
-                   default=None)
-        if best is None or active_structure(m)[0] <= n_out:
+        cand = sorted((float(C[j, i]), l, int(j), int(i)) for l, C in enumerate(costs) for j, i in zip(*np.nonzero(~np.isnan(C))))
+        room = active_structure(m)[0] - n_out
+        if not cand or room <= 0:
             path.stop = "no removable edge left"
             break
-        cost, l, j, i = best
+        group = cand[:max(1, min(size, room))]
         trial = copy.deepcopy(m)
-        _remove_edge(trial, l, int(j), int(i), X)
-        extra = {"cost": cost, "propagated": _propagate(trial)}
+        for _, l, j, i in group:
+            if bool(trial.layers[l].mask[j, i]):                    # may already be gone through a dead node
+                _remove_edge(trial, l, j, i, X)
+                _propagate(trial)
+        extra = {"cost": group[0][0] if len(group) == 1 else None, "costs": [g[0] for g in group],
+                 "edges": [(l, j, i) for _, l, j, i in group], "propagated": _propagate(trial)}
         if y is not None and refit_steps:
             fit(trial, X, y, steps=refit_steps, lr=lr, refresh_every=None, **(fit_kwargs or {}))
         with torch.no_grad():
             tot = _rel(trial(X), f0, sd0)
         err = error(trial)
+        names = "; ".join(_names(model, l, j, i, input_names) for _, l, j, i in group)
+        why = None
         if tot > tol:
-            path.stop = f"next removal ({_names(m, l, j, i, input_names)}) gives total_change {tot:.4f} > tol = {tol:g}"
-            break
-        if max_error_increase is not None and err > (1 + max_error_increase) * e0:
-            path.stop = (f"next removal ({_names(m, l, j, i, input_names)}) gives error {err:.4f} > "
-                         f"{1 + max_error_increase:g} x {e0:.4f}")
+            why = f"total_change {tot:.4f} > tol = {tol:g}"
+        elif max_error_increase is not None and err > (1 + max_error_increase) * e0:
+            why = f"error {err:.4f} > {1 + max_error_increase:g} x {e0:.4f}"
+        if why is not None:
+            if len(group) > 1:                                      # try a smaller group before stopping
+                size = max(1, len(group) // 2)
+                continue
+            path.stop = f"next removal ({names}) gives {why}"
             break
         m = trial
-        prev = record(path, m, "edge", _names(model, l, j, i, input_names), prev, path.steps[-1].bound, extra)
+        prev = record(path, m, "edge" if len(group) == 1 else "edges", names, prev, path.steps[-1].bound, extra)
         k += 1
     if y is None:
         path.notes.append("no data given: the path measures the distance from the starting network only")
@@ -331,6 +370,8 @@ def prune_to_unique(model: KAN, X, y=None, *, tol: float = 0.02, input_tol: floa
     yy = None if y is None else (y[:, None] if y.ndim == 1 else y)
     path = PrunePath()
 
+    path.settings = dict(kind="prune_to_unique", tol=tol, input_tol=input_tol, agree_tol=agree_tol, hypothesis_tol=hypothesis_tol,
+                         seeds=[int(v) for v in seeds], steps=steps, max_width=max_width, rows=len(X), data=y is not None)
     acc = [0.0]                                                # bound along the accepted steps only
 
     def record(mm, fwd, action, detail, prev, extra=None, accepted=True):
@@ -370,6 +411,7 @@ def prune_to_unique(model: KAN, X, y=None, *, tol: float = 0.02, input_tol: floa
     hidden = max(L.d_out for L in model.layers[:-1])
     m_max = min(hidden, max_width) if max_width is not None else hidden
     rank = detect_width(teacher, Xk) if n >= 2 else None
+    distill_kwargs.setdefault("support", (Xk.min(0).values, Xk.max(0).values))   # students without clamping on the data box
     chosen, rep, student = None, None, None
     for m in range(1, m_max + 1):
         st, r = distill(teacher, m, Xk, seeds=seeds, steps=steps, **distill_kwargs)
