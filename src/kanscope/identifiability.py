@@ -511,6 +511,15 @@ def local_identifiability(model: KAN, X, *, rtol: float = 1e-9, max_samples: int
     if excess == 0 and not broken:
         warnings.append("excess 0 proves local identifiability up to gauge only; check seed stability "
                         "for uniqueness (distinct isolated solutions are possible)")
+        from .uniqueness import uniqueness_regime
+        reg = uniqueness_regime(model.widths)
+        if reg.regime == "unique":
+            warnings.append(f"global: n >= 2m, so the network is unique up to gauge among networks with at most "
+                            f"{reg.m} hidden nodes IF hypotheses H2, H3 hold (see check_hypotheses)")
+        elif reg.regime in ("sharp-failure", "width-undetermined"):
+            warnings.append(f"global: n = {reg.n} < 2m = {2 * reg.m}. Below this threshold there are networks with "
+                            "inequivalent representations of the same function that this local count does not "
+                            "see (see uniqueness_regime)")
     if excess > 0 or (cert is not None and cert.excess > 0):
         warnings.append("attributions (variance shares etc.) are gauge-invariant but NOT determined by f "
                         "along the excess directions")

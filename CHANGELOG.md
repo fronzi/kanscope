@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased (branch feature/uniqueness, local)
+New, experimental: `kanscope.uniqueness`, for networks [n, m, 1]. Defaults of existing functions are unchanged.
+- `uniqueness_regime(widths)`: what is proved about global uniqueness for the architecture (unique up to gauge for n >= 2m under
+  hypotheses H2, H3; exact counterexamples below). From a manuscript that is not yet published.
+- `check_hypotheses(model, X)`: gauge-invariant distances of a network from each degenerate case (dependent inner functions, affine,
+  quadratic or exponential outer functions). The comparison with `tol` is a numerical convention, not a proof.
+- `detect_width(fn, X)`, `mixed_hessian`: minimal number of hidden nodes from the rank of blocks of mixed second derivatives. Exact
+  functions of width 0, 1, 2, 3 are recognised (tests). Not validated on trained networks: the threshold for them is an input.
+- `fit(..., dy=, sobolev=)`: optional gradient data (Sobolev loss). `sobolev=0` reproduces the plain fit exactly.
+- `distill(teacher, m, X)`: re-represent a function at width m from its values and gradients; every restart is reported.
+- `local_identifiability`: one more line in `warnings` saying whether n >= 2m (global uniqueness under hypotheses) or not.
+Not done: pruning of trained networks (thresholds from ensembles, trust test), deep networks, several outputs.
+
 ## 0.2.0b1 (beta, 2026-12-04, not released)
 Defaults of 0.1.1 are unchanged: `ks.fit`, `LaplacePosterior.edge` and `symbolic_posterior` give the same numbers unless a new option is used.
 

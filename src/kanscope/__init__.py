@@ -25,3 +25,5 @@ from .symbolic import FORMS, EdgeForms, edge_forms, register_form, symbolic_post
 from .curvature import EdgeTest, edge_test, shape_tests
 from .starts import (Pursuit, StartReport, StuckReport, clipped_predictor, fit_curriculum, fit_started, pursuit, pursuit_directions, set_directions,
                      stuck_check)
+from .uniqueness import (DistillReport, HypothesisReport, UniquenessRegime, WidthReport, check_hypotheses, detect_width, distill,
+                         mixed_hessian, uniqueness_regime)

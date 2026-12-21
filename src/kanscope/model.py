@@ -110,7 +110,7 @@ def fit(model: KAN, X, y, steps: int = 3000, lr: float = 1e-2, refresh_every: in
         refresh_until: float | None = None, l2: float = 0.0, verbose: bool = False, support=None,
         support_margin: float = 0.25, smooth: float = 0.0, val=None, val_every: int = 50,
         slope: float = 0.0, curvature: float = 0.0, loss=None,
-        penalty_rows: int | None = None):
+        penalty_rows: int | None = None, dy=None, sobolev="auto"):
     """Adam + cosine schedule on MSE. Hidden domains are refreshed every ``refresh_every`` steps
     during the first ``refresh_until`` fraction of training (default 0.5; 0.85 when ``support`` is given, so
     that hidden units stay inside their domains on the whole box at the end: exploratory choice, 3 seeds on the
@@ -128,9 +128,23 @@ def fit(model: KAN, X, y, steps: int = 3000, lr: float = 1e-2, refresh_every: in
     used for the validation checkpoint.
     val=(Xv, yv): every ``val_every`` steps after the last domain refresh the validation
     MSE is evaluated and the best parameters are restored at the end (checkpoint selection, not a stopping rule).
-    The returned history gets attributes .best_val and .best_step when val is given."""
+    The returned history gets attributes .best_val and .best_step when val is given.
+    dy: observed gradients of the target, shape (N, n_inputs), for a single-output model. The loss becomes
+    mean (f - y)^2 + w * mean |grad f - dy|^2 (a Sobolev loss). sobolev: the weight w, or "auto" for
+    w = Var(y) / mean_p Var(dy_p), which makes the two terms comparable in relative size. It needs gradient data:
+    with noisy gradients the second term fits that noise. The history then contains the full loss; the validation
+    checkpoint still uses values only. Not available together with ``loss``."""
     if y.ndim == 1:
         y = y[:, None]
+    w_sob = 0.0
+    if dy is not None:
+        if loss is not None or y.shape[1] != 1:
+            raise ValueError("dy needs a single-output model and the default squared-error loss")
+        if dy.shape != X.shape:
+            raise ValueError(f"dy must have the shape of X, {tuple(X.shape)}; got {tuple(dy.shape)}")
+        w_sob = float(y.var() / dy.var(0).mean().clamp_min(1e-300)) if sobolev == "auto" else float(sobolev)
+        if w_sob < 0:
+            raise ValueError("sobolev must be >= 0")
     if refresh_until is None:
         refresh_until = 0.85 if support is not None else 0.5
     omegas = [curvature_matrix(L.basis).to(L.coef.dtype) for L in model.layers] if smooth else None
@@ -154,7 +168,13 @@ def fit(model: KAN, X, y, steps: int = 3000, lr: float = 1e-2, refresh_every: in
             else:
                 model.refresh_domains(X, support_margin, support=support)
         opt.zero_grad()
-        loss = ((model(X) - y) ** 2).mean() if loss_fn is None else loss_fn(model(X), y)
+        if w_sob:
+            Xg = X.detach().clone().requires_grad_(True)
+            pred = model(Xg)
+            (g,) = torch.autograd.grad(pred.sum(), Xg, create_graph=True)
+            loss = ((pred - y) ** 2).mean() + w_sob * ((g - dy) ** 2).sum(1).mean()
+        else:
+            loss = ((model(X) - y) ** 2).mean() if loss_fn is None else loss_fn(model(X), y)
         if l2:
             loss = loss + l2 * sum((L.coef ** 2).mean() for L in model.layers)
         if smooth:
