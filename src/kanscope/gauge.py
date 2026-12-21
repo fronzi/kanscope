@@ -24,6 +24,7 @@ def shift_constants(model: KAN, l: int, c: torch.Tensor):
     """phi_ji^(l) += c_ji and b_j^(l) -= sum_i c_ji (c of shape (d_out, d_in))."""
     L = model.layers[l]
     u = L.basis.constant_coeffs(L.coef.dtype, L.coef.device)
+    c = c * L.mask.to(c.dtype)                                 # edges removed by prune stay exactly zero
     L.coef += c[..., None] * u
     L.bias -= c.sum(-1)
 
@@ -53,6 +54,8 @@ def permute_nodes(model: KAN, l: int, perm):
     L.coef.copy_(L.coef[perm])
     L.bias.copy_(L.bias[perm])
     N.coef.copy_(N.coef[:, perm])
+    L.mask.copy_(L.mask[perm])
+    N.mask.copy_(N.mask[:, perm])
     N.a.copy_(N.a[perm])
     N.b.copy_(N.b[perm])
 

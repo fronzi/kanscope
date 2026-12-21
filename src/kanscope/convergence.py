@@ -152,6 +152,9 @@ def polish(model: KAN, X, y, *, steps: int = 50, smooth: float = 0.0, support=No
     that would make one clamp are rejected (exact Sobol indices stay available). val=(Xv, yv): keep the parameters
     with the lowest validation MSE (the starting point included), stop after ``patience`` steps without progress.
     Without ``smooth`` or ``val`` a least-squares optimum on noisy data fits the noise better than Adam does."""
+    if any(not bool(L.mask.all()) for L in model.layers):
+        raise ValueError("polish does not support networks with removed edges yet: use fit, or prune.compact first "
+                         "when only whole nodes or inputs were removed")
     y = _as2d(y)
     S = _penalty_rows(model, smooth)
     warns = []

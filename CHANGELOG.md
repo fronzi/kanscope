@@ -11,7 +11,16 @@ New, experimental: `kanscope.uniqueness`, for networks [n, m, 1]. Defaults of ex
 - `fit(..., dy=, sobolev=)`: optional gradient data (Sobolev loss). `sobolev=0` reproduces the plain fit exactly.
 - `distill(teacher, m, X)`: re-represent a function at width m from its values and gradients; every restart is reported.
 - `local_identifiability`: one more line in `warnings` saying whether n >= 2m (global uniqueness under hypotheses) or not.
-Not done: pruning of trained networks (thresholds from ensembles, trust test), deep networks, several outputs.
+- Measured limits of `detect_width` and `check_hypotheses` on trained networks are in their docstrings (3 seeds per law).
+
+New, experimental: `kanscope.prune`. Every function returns the network and a `PrunePath` with the change of the function at each step.
+- `prune(model, X, y)`: practical pruning. Removes edges, cheapest first by measured cost (`edge_costs`, gauge invariant), then the
+  nodes and inputs that became useless; optional refit. No uniqueness statement.
+- `prune_to_unique(model, X, y)`: removes irrelevant inputs, distils to the smallest width within the tolerance, checks the regime
+  n >= 2m and the hypotheses, and measures the agreement of restarts. Label "unique regime, restarts agree" or "not determined: why".
+- `compact(model)`: smaller network with the same function. `KANLayer.mask` records removed edges; `fit` keeps them at zero.
+- `polish` refuses networks with removed edges (not supported yet).
+Not done: threshold from ensembles and trust test (waiting for a separate study), several outputs, validation on noisy or real data.
 
 ## 0.2.0b1 (beta, 2026-12-04, not released)
 Defaults of 0.1.1 are unchanged: `ks.fit`, `LaplacePosterior.edge` and `symbolic_posterior` give the same numbers unless a new option is used.

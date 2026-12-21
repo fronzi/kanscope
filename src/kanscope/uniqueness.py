@@ -386,6 +386,7 @@ class DistillReport:
     best: int                      # index of the returned student
     regime: UniquenessRegime
     notes: list = field(default_factory=list)
+    students: list = field(default_factory=list, repr=False)   # every restart, in the order of ``seeds``
 
     def summary(self) -> str:
         rows = [f"  seed {s}: value error {v:.3e}, gradient error {g:.3e}" + ("   <- returned" if i == self.best else "")
@@ -444,4 +445,4 @@ def distill(teacher, m: int, X, *, seeds=(0, 1, 2), steps: int = 3000, lr: float
         notes.append("the width-m representation is not guaranteed unique for this (n, m): " + reg.regime)
     if len(ev) > 1 and max(ev) > 10 * min(ev):
         notes.append("restarts differ by more than a factor 10 in error: some did not converge")
-    return copy.deepcopy(students[best]), DistillReport(m, [int(s) for s in seeds], ev, eg, best, reg, notes)
+    return copy.deepcopy(students[best]), DistillReport(m, [int(s) for s in seeds], ev, eg, best, reg, notes, students)

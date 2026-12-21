@@ -27,3 +27,4 @@ from .starts import (Pursuit, StartReport, StuckReport, clipped_predictor, fit_c
                      stuck_check)
 from .uniqueness import (DistillReport, HypothesisReport, UniquenessRegime, WidthReport, check_hypotheses, detect_width, distill,
                          mixed_hessian, uniqueness_regime)
+from .prune import PrunePath, PruneStep, active_structure, compact, edge_costs, prune, prune_to_unique

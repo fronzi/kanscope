@@ -158,6 +158,7 @@ def fit(model: KAN, X, y, steps: int = 3000, lr: float = 1e-2, refresh_every: in
         fpen = FunctionPenalty(model)
     loss_fn = loss
     pgen = torch.Generator().manual_seed(0)
+    masked = any(not bool(L.mask.all()) for L in model.layers)        # edges removed by prune stay at zero
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, steps)
     hist = []
@@ -186,6 +187,9 @@ def fit(model: KAN, X, y, steps: int = 3000, lr: float = 1e-2, refresh_every: in
             loss = loss + slope * ps + curvature * pc
         loss.backward()
         opt.step()
+        if masked:
+            for L in model.layers:
+                L.apply_mask()
         sched.step()
         hist.append(float(loss.detach()))
         last_refresh = (not refresh_every) or it >= refresh_until * steps
