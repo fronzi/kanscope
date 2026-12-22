@@ -50,6 +50,10 @@ def test_links_are_moved_to_their_new_places():
     assert r("[t](tests/test_sobol.py)", "README.md", "limits.md") == \
         "[t](https://github.com/fronzi/kanscope/blob/main/tests/test_sobol.py)"
     assert r('<img src="docs/gallery/modern/network.png">', "README.md", "gallery/index.md") == '<img src="modern/network.png">'
+    # a page that is not an index is served one folder deeper, and MkDocs does not change addresses written in HTML
+    assert r('<img src="docs/gallery/editorial/network.png">', "README.md", "gallery/editorial.md") == \
+        '<img src="../editorial/network.png">'
+    assert r("![n](docs/gallery/editorial/network.png)", "README.md", "gallery/editorial.md") == "![n](editorial/network.png)"
     assert r("```\n[a](b.md)\n```", "README.md", "limits.md") == "```\n[a](b.md)\n```"      # code is left alone
     assert r("[x](https://example.org)", "README.md", "limits.md") == "[x](https://example.org)"
 
@@ -71,5 +75,23 @@ def test_gallery_pages_show_each_theme(site):
     out, _ = site
     assert 'src="modern/network.png"' in (out / "gallery" / "index.md").read_text()
     editorial = (out / "gallery" / "editorial.md").read_text()
-    assert 'src="editorial/network.png"' in editorial and 'src="modern/' not in editorial
+    assert 'src="../editorial/network.png"' in editorial and 'modern/network.png' not in editorial   # served as gallery/editorial/
     assert (out / "gallery" / "editorial" / "network.png").is_file()
+    assert "`editorial`, shown here" in editorial and "`modern`, shown here" in (out / "gallery" / "index.md").read_text()
+
+
+def test_every_image_written_in_html_exists_where_the_page_is_served(site):
+    """<img src> is not touched by MkDocs: its address must be right for the folder the page is served from."""
+    import posixpath
+    import re
+    out, _ = site
+    seen = 0
+    for page in out.rglob("*.md"):
+        rel = page.relative_to(out).as_posix()
+        served = posixpath.dirname(rel) if posixpath.basename(rel) == "index.md" else rel[:-3]
+        for src in re.findall(r'<img[^>]*\ssrc="([^"]+)"', page.read_text()):
+            if re.match(r"[a-z][a-z0-9+.-]*:", src):
+                continue
+            seen += 1
+            assert (out / posixpath.normpath(posixpath.join(served, src))).is_file(), f"{rel}: {src}"
+    assert seen >= 10                                                # the two gallery pages

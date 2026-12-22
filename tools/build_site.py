@@ -101,8 +101,14 @@ def rewrite(text: str, source: str, target: str, mapping: dict[str, str], root: 
         return m.group(0) if new is None else m.group(1) + new + m.group(3)
 
     def attribute(m: re.Match) -> str:
+        """An address inside HTML (<img src>, <a href>). MkDocs changes the addresses of Markdown links for the folder
+        a page is served from (page a/b.md is served as a/b/), but it leaves HTML as it is: that step is done here."""
         new = place(m.group(2))
-        return m.group(0) if new is None else m.group(1) + new + m.group(3)
+        if new is None:
+            return m.group(0)
+        if not re.match(r"[a-z][a-z0-9+.-]*:", new) and posixpath.basename(target) != "index.md":
+            new = "../" + new
+        return m.group(1) + new + m.group(3)
 
     parts = FENCE.split(quote_lists(site_math(text)))               # code blocks are left alone
     return "".join(p if i % 2 else re.sub(r'((?:src|href)=")([^"]+)(")', attribute, LINK.sub(link, p))
@@ -200,6 +206,7 @@ def gallery_page(style: str, mapping: dict[str, str], root: Path = ROOT) -> str:
     target = "index.md" if other == STYLES[0] else f"{other}.md"
     if style != STYLES[0]:
         body = body.replace(f"docs/gallery/{STYLES[0]}/", f"docs/gallery/{style}/")
+        body = body.replace(f"(`{STYLES[0]}`, shown here, and `{style}`)", f"(`{style}`, shown here, and `{STYLES[0]}`)")
     name = "index.md" if style == STYLES[0] else f"{style}.md"
     return (f"# Gallery ({style} theme)\n\nThe same figures in the other theme: [{other}]({target}). "
             f"What each figure does not show: [caveats](caveats.md).\n"
@@ -279,14 +286,20 @@ def problems(out: Path, config: Path, root: Path = ROOT) -> list[str]:
     prefix = re.compile(re.escape(REPOSITORY) + r"/(?:blob|tree)/" + BRANCH + r"/([^#]*)")
     for page in pages:
         text = "".join(p for i, p in enumerate(FENCE.split((out / page).read_text())) if not i % 2)
-        for url in [m.group(2) for m in LINK.finditer(text)] + re.findall(r'(?:src|href)="([^"]+)"', text):
+        # a Markdown link is relative to the folder of the file; an address written in HTML is used as it is by the
+        # browser, so it is relative to the folder the page is served from (a/b.md is served as a/b/)
+        folder = posixpath.dirname(page)
+        served = folder if posixpath.basename(page) == "index.md" else page[:-3]
+        links = [(m.group(2), folder) for m in LINK.finditer(text)]
+        links += [(u, served) for u in re.findall(r'(?:src|href)="([^"]+)"', text)]
+        for url, base in links:
             url = url.partition("#")[0]
             m = prefix.match(url)
             if m:
                 if not (root / m.group(1)).exists():
                     bad.append(f"{page}: {url} is not in the repository")
             elif url and not re.match(r"[a-z][a-z0-9+.-]*:", url):
-                if not (out / posixpath.normpath(posixpath.join(posixpath.dirname(page), url))).is_file():
+                if not (out / posixpath.normpath(posixpath.join(base, url))).is_file():
                     bad.append(f"{page}: {url} is not in the site")
     nav = navigation(config)
     bad += [f"mkdocs.yml: {p} does not exist" for p in nav if p not in pages]
