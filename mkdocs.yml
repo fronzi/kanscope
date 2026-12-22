@@ -89,15 +89,18 @@ nav:
       - layers: reference/layers.md
       - losses: reference/losses.md
       - model: reference/model.md
+      - prune: reference/prune.md
       - regularise: reference/regularise.md
       - resample: reference/resample.md
       - sobol: reference/sobol.md
       - starts: reference/starts.md
       - symbolic: reference/symbolic.md
+      - uniqueness: reference/uniqueness.md
       - units: reference/units.md
       - viz.export: reference/viz.export.md
       - viz.model: reference/viz.model.md
       - viz.plots: reference/viz.plots.md
+      - viz.prune_plots: reference/viz.prune_plots.md
       - viz.qa: reference/viz.qa.md
       - viz.style: reference/viz.style.md
       - Theory: theory.md

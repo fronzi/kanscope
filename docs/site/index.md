@@ -18,6 +18,8 @@ kanscope provides tools that say what is determined by the model and the data.
 | `pi_groups`, `DimensionalKAN`, `homogeneity_residual` | models that respect physical units, and a units check for any model |
 | `symbolic_posterior` | probability of each symbolic form (sin, exp, …, "absent", "unknown") for every edge |
 | `kanscope.viz` | publication figures in two themes, with data and caveat files |
+| `prune`, `prune_to_unique` (beta, experimental) | remove edges, inputs and nodes, with the change of the function recorded at every step |
+| `uniqueness_regime`, `check_hypotheses`, `detect_width` (beta, experimental) | what is proved about global uniqueness for networks [n, m, 1], and how far a network is from the hypotheses |
 
 !!! warning "Which version these pages describe"
     The released version is **0.1.2** (PyPI, Zenodo). These pages are built from the development branch, **beta 0.2.0b1**,

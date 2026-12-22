@@ -22,7 +22,21 @@ class KANLayer(nn.Module):
         self.bias = nn.Parameter(torch.zeros(d_out))
         self.register_buffer("a", torch.ones(d_in))
         self.register_buffer("b", torch.zeros(d_in))
+        # 1 = edge present, 0 = edge removed by pruning. A removed edge has all coefficients equal to zero; the mask
+        # only records it, so that training (fit, refresh_domain) keeps it at zero. forward does not use the mask.
+        self.register_buffer("mask", torch.ones(d_out, d_in))
         self.set_domain(*domain)
+
+    def _load_from_state_dict(self, state_dict, prefix, *args, **kwargs):
+        if prefix + "mask" not in state_dict:                 # checkpoints written before the mask existed
+            state_dict[prefix + "mask"] = torch.ones_like(self.mask)
+        super()._load_from_state_dict(state_dict, prefix, *args, **kwargs)
+
+    @torch.no_grad()
+    def apply_mask(self):
+        """Set the coefficients of removed edges to zero (no-op when no edge is removed)."""
+        if not bool(self.mask.all()):
+            self.coef.mul_(self.mask[..., None])
 
     @torch.no_grad()
     def set_domain(self, lo, hi):
@@ -69,6 +83,7 @@ class KANLayer(nn.Module):
             A = B[:, i, :]
             G = A.T @ A + ridge * A.shape[0] * eye
             self.coef[:, i, :] = torch.linalg.solve(G, A.T @ old[:, :, i]).T
+        self.apply_mask()
 
     def extra_repr(self):
         return f"d_in={self.d_in}, d_out={self.d_out}"

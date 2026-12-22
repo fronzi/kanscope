@@ -37,5 +37,6 @@ def layer_edges(model, X, in_names=None, out_names=None, G: int = 300, pad: floa
         dst = "output" if l == model.depth - 1 else "hidden nodes"
         specs.append(LayerEdges(names[l], names[l + 1], grid.cpu().numpy(), L.edges(grid).cpu().numpy(),
                                 h.cpu().numpy(), shares[l].cpu().numpy(),
-                                f"Layer {l+1}: {src} $\\rightarrow$ {dst}"))
+                                f"Layer {l+1}: {src} $\\rightarrow$ {dst}",
+                                present=None if bool(L.mask.all()) else L.mask.bool().cpu().numpy()))
     return specs

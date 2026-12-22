@@ -29,6 +29,10 @@ class LayerEdges:
     data: np.ndarray
     share: np.ndarray
     label: str = ""
+    present: np.ndarray | None = None      # (d_out, d_in) bool; False = edge removed by pruning (None: all present)
+
+    def has(self, j, i) -> bool:
+        return True if self.present is None else bool(self.present[j, i])
 
     @property
     def d_in(self):
@@ -81,6 +85,13 @@ def plot_edges(layers, *, theme=None, width="double", panel_h_mm=25.0, negligibl
                 x, y = L.grid[:, i], L.phi[:, j, i]
                 s = float(L.share[j, i])
                 lo, hi = _support(L.data[:, i])
+                if not L.has(j, i):                             # removed by pruning: an empty panel that says so
+                    ax.set_xlim(x[0], x[-1])
+                    ax.set_ylim(*ylim)
+                    ax.text(0.5, 0.5, "removed", transform=ax.transAxes, ha="center", va="center", color=COLORS["muted"])
+                    ax.set_title(f"{L.in_names[i]}$\\,\\rightarrow\\,${L.out_names[j]}", loc="left", pad=2.5,
+                                 color=COLORS["muted"])
+                    continue
                 inside = (x >= lo) & (x <= hi)
                 weak = abs(s) < negligible
                 c = COLORS["faint"] if weak else COLORS["model"]
@@ -154,6 +165,8 @@ def plot_network(layers, *, theme=None, width="double", height_mm=80.0, negligib
         yb = np.linspace(H / 2, -H / 2, nb) if nb > 1 else np.array([0.0])
         for k in range(nb):
             j, i = divmod(k, L.d_in)
+            if not L.has(j, i):                                 # removed by pruning: nothing is drawn
+                continue
             s = float(L.share[j, i])
             a = abs(s) / smax
             weak = abs(s) < negligible

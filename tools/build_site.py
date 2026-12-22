@@ -29,7 +29,8 @@ PACKAGE = "kanscope"
 RELEASED = "0.1.2"
 # Modules that are not in the released version (RELEASED). The reference lists them apart. tests/test_site.py checks
 # that every module is either here or in the released list of the reference page, so a new module cannot be forgotten.
-BETA_ONLY = ("alignment", "anchor", "curvature", "losses", "regularise", "resample", "starts")
+BETA_ONLY = ("alignment", "anchor", "curvature", "losses", "prune", "regularise", "resample", "starts", "uniqueness",
+             "viz.prune_plots")
 RENAMED = {"docs/manual/README.md": "manual.md", "docs/validation.md": "validation.md",
            "docs/theory/gauge-identifiability.md": "theory.md", "docs/related-work.md": "related-work.md",
            "CHANGELOG.md": "changelog.md"}

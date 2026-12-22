@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+New, experimental: `kanscope.uniqueness`, for networks [n, m, 1]. Defaults of existing functions are unchanged.
+- `uniqueness_regime(widths)`: what is proved about global uniqueness for the architecture (unique up to gauge for n >= 2m under
+  hypotheses H2, H3; exact counterexamples below). From a manuscript that is not yet published.
+- `check_hypotheses(model, X)`: gauge-invariant distances of a network from each degenerate case (dependent inner functions, affine,
+  quadratic or exponential outer functions). The comparison with `tol` is a numerical convention, not a proof.
+- `detect_width(fn, X)`, `mixed_hessian`: minimal number of hidden nodes from the rank of blocks of mixed second derivatives. Exact
+  functions of width 0, 1, 2, 3 are recognised (tests). Not validated on trained networks: the threshold for them is an input.
+- `fit(..., dy=, sobolev=)`: optional gradient data (Sobolev loss). `sobolev=0` reproduces the plain fit exactly.
+- `distill(teacher, m, X)`: re-represent a function at width m from its values and gradients; every restart is reported.
+- `local_identifiability`: one more line in `warnings` saying whether n >= 2m (global uniqueness under hypotheses) or not.
+- Measured limits of `detect_width` and `check_hypotheses` on trained networks are in their docstrings (3 seeds per law).
+
+New, experimental: `kanscope.prune`. Every function returns the network and a `PrunePath` with the change of the function at each step.
+- `prune(model, X, y)`: practical pruning. Removes edges, cheapest first by measured cost (`edge_costs`, gauge invariant), then the
+  nodes and inputs that became useless; optional refit. No uniqueness statement.
+- `prune_to_unique(model, X, y)`: removes irrelevant inputs, distils to the smallest width within the tolerance, checks the regime
+  n >= 2m and the hypotheses, and measures the agreement of restarts. Label "unique regime, restarts agree" or "not determined: why".
+- `compact(model)`: smaller network with the same function. `KANLayer.mask` records removed edges; `fit` keeps them at zero.
+- `prune(..., batch=k)`: removal in groups of up to k edges per step with one refit; a group that breaks a stopping rule is halved.
+- `PrunePath.parameters()`: sizes, coefficients, change, bound, error before and after, settings.
+- Figures (`kanscope.viz`): `plot_prune_path` (cost, accuracy, size against the step), `plot_prune_costs` (cost of every edge, removed
+  edges marked), and `render_prune`, which also writes the networks and edge functions before and after and a parameter table
+  (markdown and JSON), in both themes. `plot_network` and `plot_edges` no longer draw edges removed by pruning.
+- `polish` refuses networks with removed edges (not supported yet).
+Not done: threshold from ensembles and trust test (waiting for a separate study), several outputs, validation on noisy or real data.
+
 ## 0.2.0b1 (beta, 2026-12-04, not released)
 Defaults of 0.1.1 are unchanged: `ks.fit`, `LaplacePosterior.edge` and `symbolic_posterior` give the same numbers unless a new option is used.
 
