@@ -31,6 +31,7 @@ torch.set_default_dtype(torch.float64)
 | 8 | [Models trained with pykan](08_pykan.md) | import a pykan model |
 | 9 | [Limits and common mistakes](09_limits.md) | handle noise, check that training converged, know what each tool cannot say |
 | 10 | [Uncertainty bands of an edge](10_edge_bands.md) | put a band around an edge, and know where it can be trusted |
+| 11 | [Pruning](11_pruning.md) (beta only) | make a network smaller in two ways, and read what each step cost |
 
 ## A suggested workflow
 

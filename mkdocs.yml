@@ -63,6 +63,7 @@ nav:
       - Units of measure: manual/07_units.md
       - Models trained with pykan: manual/08_pykan.md
       - Uncertainty bands of an edge: manual/10_edge_bands.md
+      - Pruning (beta): manual/11_pruning.md
   - Gallery:
       - Figures (modern theme): gallery/index.md
       - Figures (editorial theme): gallery/editorial.md

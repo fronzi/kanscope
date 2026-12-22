@@ -23,7 +23,8 @@ kanscope provides tools that say what is determined by the model and the data.
 
 !!! warning "Which version these pages describe"
     The released version is **0.1.2** (PyPI, Zenodo). These pages are built from the development branch, **beta 0.2.0b1**,
-    which is not released. The guides use only functions of 0.1.2. Functions that exist only in the beta are listed
+    which is not released. The guides use only functions of 0.1.2, except the
+    [pruning guide](manual/11_pruning.md). Functions that exist only in the beta are listed
     apart in the [Reference](reference/index.md), and several of them are experimental: read their measured limits in the
     [changelog](changelog.md).
 
