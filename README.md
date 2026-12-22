@@ -21,7 +21,7 @@ is actually determined by the model and the data:
 | `symbolic_posterior` | probability of each symbolic form (sin, exp, …, "absent", "unknown") for every edge |
 | `kanscope.viz` | publication figures in two themes, with data and caveat files |
 
-Status: alpha (0.1.2). Archived on Zenodo: [10.5281/zenodo.24672421](https://doi.org/10.5281/zenodo.24672421) (all versions). Developed with AI assistance (see "How this was built").
+Status: alpha (0.1.3). Documentation: [fronzi.github.io/kanscope](https://fronzi.github.io/kanscope/). Archived on Zenodo: [10.5281/zenodo.24672421](https://doi.org/10.5281/zenodo.24672421) (all versions).
 
 ## Install
 
@@ -78,11 +78,6 @@ arXiv:1812.09168); reparametrisation-invariant Laplace approximations (Roy et al
 arXiv:2611.12031); clustering of equally good models by their explanations (Zuin, Veloso, arXiv:2509.09073).
 What is specific to kanscope is the combination for KANs of any depth, the closed-form (grid-free) Sobol indices
 for polynomial edges, the per-edge symbolic posterior, and the pre-specified validation.
-
-## How this was built
-
-The code, tests and the theory note in `docs/theory/` were written with the assistance of Claude (Anthropic),
-under the direction of the author, and validated by automated tests and pre-specified numerical studies.
 
 ## Licence and citation
 

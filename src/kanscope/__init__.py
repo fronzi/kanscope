@@ -1,6 +1,6 @@
 """kanscope: gauge-invariant interpretability of Kolmogorov-Arnold networks."""
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 from .basis import BSpline, Chebyshev, Legendre, make_basis
 from .layers import KANLayer

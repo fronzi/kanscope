@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 (2026-12-22)
+Documentation only. The code is identical to 0.1.2: no function, default or result changes.
+- The README links the documentation site, https://fronzi.github.io/kanscope/.
+- README and theory note: editorial changes.
+
 ## 0.1.2 (2026-12-05)
 Corrections that follow an external review of the article. Defaults of 0.1.1 are unchanged; everything new is an
 option, a report field or a warning. None of the experimental tools of the 0.2 development line is included.
