@@ -33,6 +33,9 @@ torch.set_default_dtype(torch.float64)
 | 10 | [Uncertainty bands of an edge](10_edge_bands.md) | put a band around an edge, and know where it can be trusted |
 | 11 | [Pruning](11_pruning.md) (beta only) | make a network smaller in two ways, and read what each step cost |
 
+**All in one notebook.** The chapters, with two more on the uniqueness tools and on the remaining functions, are also
+in one Jupyter notebook with its outputs and figures: [`examples/kanscope_tutorial.ipynb`](../../examples/kanscope_tutorial.ipynb).
+
 ## A suggested workflow
 
 1. Train a small model and check its test error (chapter 1).

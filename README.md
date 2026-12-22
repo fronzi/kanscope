@@ -34,6 +34,8 @@ From a clone, for development: `pip install -e .[dev]`
 
 **User manual with runnable examples:** [docs/manual](https://github.com/fronzi/kanscope/blob/main/docs/manual/README.md)
 
+**The whole library in one notebook**, with outputs and figures: [examples/kanscope_tutorial.ipynb](examples/kanscope_tutorial.ipynb)
+
 ## Quick start
 
 ```python
