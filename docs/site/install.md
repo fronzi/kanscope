@@ -2,17 +2,23 @@
 
 kanscope needs Python 3.10 or later. It installs PyTorch, NumPy, SciPy, matplotlib and SymPy if they are missing.
 
-## The released version
+## The stable version
 
 ```bash
 pip install kanscope
 ```
 
-This gives version 0.1.2, the one archived on Zenodo.
+This gives version 0.1.3.
 
-## The development version
+## The pre-release
 
-The development branch is a beta (0.2.0b1). It has functions that are not in 0.1.2; several are experimental.
+Version 0.2.0b1 is a pre-release (beta). It has functions that are not in 0.1.3; several are experimental.
+
+```bash
+pip install --pre kanscope
+```
+
+Both versions are archived on Zenodo. The development branch, which can be ahead of the pre-release:
 
 ```bash
 pip install "kanscope @ git+https://github.com/fronzi/kanscope"

@@ -21,20 +21,21 @@ is actually determined by the model and the data:
 | `symbolic_posterior` | probability of each symbolic form (sin, exp, …, "absent", "unknown") for every edge |
 | `kanscope.viz` | publication figures in two themes, with data and caveat files |
 
-Status: **beta (0.2.0b1)**, not released on PyPI or Zenodo; the last release is 0.1.2 ([10.5281/zenodo.24844444](https://doi.org/10.5281/zenodo.24844444)). The functions added in the beta are
-opt-in and several are experimental: read their measured limits in the [changelog](CHANGELOG.md). Last release archived on Zenodo: [10.5281/zenodo.24672421](https://doi.org/10.5281/zenodo.24672421) (all versions).
+Status: **beta**. The stable version is 0.1.3 ([10.5281/zenodo.25511730](https://doi.org/10.5281/zenodo.25511730)). This is the pre-release **0.2.0b1**: the functions it adds are
+opt-in and several are experimental: read their measured limits in the [changelog](https://github.com/fronzi/kanscope/blob/main/CHANGELOG.md). All versions on Zenodo: [10.5281/zenodo.24672421](https://doi.org/10.5281/zenodo.24672421).
 
 ## Install
 
 ```bash
-pip install kanscope
+pip install kanscope          # the stable version, 0.1.3
+pip install --pre kanscope    # the pre-release 0.2.0b1, with the functions marked "beta" above
 ```
 
 From a clone, for development: `pip install -e .[dev]`
 
 **User manual with runnable examples:** [docs/manual](https://github.com/fronzi/kanscope/blob/main/docs/manual/README.md)
 
-**The whole library in one notebook**, with outputs and figures: [examples/kanscope_tutorial.ipynb](examples/kanscope_tutorial.ipynb)
+**The whole library in one notebook**, with outputs and figures: [examples/kanscope_tutorial.ipynb](https://github.com/fronzi/kanscope/blob/main/examples/kanscope_tutorial.ipynb)
 
 ## Quick start
 
@@ -63,36 +64,36 @@ outer edge `exp` (0.60) with `tanh` as the alternative (0.35).
 
 ## Gallery
 
-Every plot type in `kanscope.viz`, made by [`examples/gallery.py`](examples/gallery.py) on the quick-start data
+Every plot type in `kanscope.viz`, made by [`examples/gallery.py`](https://github.com/fronzi/kanscope/blob/main/examples/gallery.py) on the quick-start data
 and model. Each figure is written in two themes with the same content (`modern`, shown here, and `editorial`), as PDF and PNG,
-with a JSON file of the plotted data and a caveats file: see [`docs/gallery/`](docs/gallery/). These are
+with a JSON file of the plotted data and a caveats file: see [`docs/gallery/`](https://github.com/fronzi/kanscope/tree/main/docs/gallery). These are
 illustrations of the plot types on one function; they are not a validation.
 
 **`plot_network`**: the network after `canonicalize`. One box per edge shows its function; line width and opacity
 scale with the edge's share of the variance |s|, and the colour gives its sign.
 
-<img src="docs/gallery/modern/network.png" alt="plot_network" width="760">
+<img src="https://raw.githubusercontent.com/fronzi/kanscope/main/docs/gallery/modern/network.png" alt="plot_network" width="760">
 
 **`plot_edges`**: every edge function on the range of its input, with the input density (grey) and the
 extrapolation region (dashed). The x3 edge is flagged as negligible.
 
-<img src="docs/gallery/modern/edges.png" alt="plot_edges" width="760">
+<img src="https://raw.githubusercontent.com/fronzi/kanscope/main/docs/gallery/modern/edges.png" alt="plot_edges" width="760">
 
 **`plot_sobol`**: (a) first-order and total Sobol indices of the model, here exact (closed form), with a Monte Carlo
 estimate on the true function as reference; (b) second-order interactions.
 
-<img src="docs/gallery/modern/sobol.png" alt="plot_sobol" width="560">
+<img src="https://raw.githubusercontent.com/fronzi/kanscope/main/docs/gallery/modern/sobol.png" alt="plot_sobol" width="560">
 
 **`plot_edge_forms`**: (a) one edge with its 95% Laplace band and the most probable symbolic forms; (b) the
 posterior probability of each form. Here the outer edge: `exp` 0.60, `tanh` 0.35.
 
-<img src="docs/gallery/modern/edge_forms.png" alt="plot_edge_forms" width="560">
+<img src="https://raw.githubusercontent.com/fronzi/kanscope/main/docs/gallery/modern/edge_forms.png" alt="plot_edge_forms" width="560">
 
 **`plot_basins`**: eight seeds (model number = seed) of a KAN [3, 2, 1] on the same data. (a) distance between the
 explanations of every pair of models; (b) input importance in each basin; (c) test error of each model. Seven
 seeds share basin A; seed 7 alone finds a different solution, with a larger test error.
 
-<img src="docs/gallery/modern/basins.png" alt="plot_basins" width="760">
+<img src="https://raw.githubusercontent.com/fronzi/kanscope/main/docs/gallery/modern/basins.png" alt="plot_basins" width="760">
 
 Every figure is checked for overlapping text when it is saved (`kanscope.viz.check_figure`). To make the figures
 in your own project: `kanscope.viz.render(plot_fn, ..., stem="path/name")`.

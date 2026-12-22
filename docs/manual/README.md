@@ -31,7 +31,7 @@ torch.set_default_dtype(torch.float64)
 | 8 | [Models trained with pykan](08_pykan.md) | import a pykan model |
 | 9 | [Limits and common mistakes](09_limits.md) | handle noise, check that training converged, know what each tool cannot say |
 | 10 | [Uncertainty bands of an edge](10_edge_bands.md) | put a band around an edge, and know where it can be trusted |
-| 11 | [Pruning](11_pruning.md) (beta only) | make a network smaller in two ways, and read what each step cost |
+| 11 | [Pruning](11_pruning.md) (pre-release only) | make a network smaller in two ways, and read what each step cost |
 
 **All in one notebook.** The chapters, with two more on the uniqueness tools and on the remaining functions, are also
 in one Jupyter notebook with its outputs and figures: [`examples/kanscope_tutorial.ipynb`](../../examples/kanscope_tutorial.ipynb).
@@ -66,5 +66,6 @@ writes these pages, so the outputs cannot drift from the code. The test suite ru
 python tools/build_manual.py
 ```
 
-The outputs shown were produced with kanscope 0.1.2, Python 3.10, PyTorch 2.2 and NumPy 1.26 on an Apple M1 Pro.
+The outputs shown were produced with kanscope 0.1.2, Python 3.10, PyTorch 2.2 and NumPy 1.26 on an Apple M1 Pro
+(chapter 11 and the notebook: kanscope 0.2.0b1, Python 3.10, PyTorch 2.14 and NumPy 2.2).
 Other versions can change the last digits.

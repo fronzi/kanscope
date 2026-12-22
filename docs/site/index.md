@@ -22,9 +22,9 @@ kanscope provides tools that say what is determined by the model and the data.
 | `uniqueness_regime`, `check_hypotheses`, `detect_width` (beta, experimental) | what is proved about global uniqueness for networks [n, m, 1], and how far a network is from the hypotheses |
 
 !!! warning "Which version these pages describe"
-    The released version is **0.1.2** (PyPI, Zenodo). These pages are built from the development branch, **beta 0.2.0b1**,
-    which is not released. The guides use only functions of 0.1.2, except the
-    [pruning guide](manual/11_pruning.md). Functions that exist only in the beta are listed
+    The stable version is **0.1.3** (`pip install kanscope`). These pages describe the pre-release **0.2.0b1**
+    (`pip install --pre kanscope`). The guides use only functions of 0.1.3, except the
+    [pruning guide](manual/11_pruning.md). Functions that exist only in the pre-release are listed
     apart in the [Reference](reference/index.md), and several of them are experimental: read their measured limits in the
     [changelog](changelog.md).
 
@@ -71,6 +71,6 @@ The [Quickstart](quickstart.md) explains each line, and the [Tutorial](manual/01
 ## How to cite
 
 Cite the version you used. The record of all versions is [10.5281/zenodo.24672421](https://doi.org/10.5281/zenodo.24672421);
-version 0.1.2 is [10.5281/zenodo.24844444](https://doi.org/10.5281/zenodo.24844444). The file
+version 0.1.3 is [10.5281/zenodo.25511730](https://doi.org/10.5281/zenodo.25511730), and that record lists the DOI of every other version. The file
 [CITATION.cff](https://github.com/fronzi/kanscope/blob/main/CITATION.cff) has the details. Licence: BSD-3-Clause.
 See also [Related work](related-work.md) for the papers this library builds on.

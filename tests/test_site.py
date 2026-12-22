@@ -54,6 +54,12 @@ def test_links_are_moved_to_their_new_places():
     assert r('<img src="docs/gallery/editorial/network.png">', "README.md", "gallery/editorial.md") == \
         '<img src="../editorial/network.png">'
     assert r("![n](docs/gallery/editorial/network.png)", "README.md", "gallery/editorial.md") == "![n](editorial/network.png)"
+    # the README writes its images in full (they must show on PyPI); the site uses its own copy
+    full = "https://raw.githubusercontent.com/fronzi/kanscope/main/docs/gallery/modern/network.png"
+    assert r(f'<img src="{full}">', "README.md", "gallery/index.md") == '<img src="modern/network.png">'
+    other = "https://raw.githubusercontent.com/fronzi/kanscope/v0.1.0/docs/assets/kanscope_logo_800.png"
+    assert r(f'<img src="{other}">', "README.md", "gallery/index.md") == f'<img src="{other}">'
+
     assert r("```\n[a](b.md)\n```", "README.md", "limits.md") == "```\n[a](b.md)\n```"      # code is left alone
     assert r("[x](https://example.org)", "README.md", "limits.md") == "[x](https://example.org)"
 
@@ -95,3 +101,11 @@ def test_every_image_written_in_html_exists_where_the_page_is_served(site):
             seen += 1
             assert (out / posixpath.normpath(posixpath.join(served, src))).is_file(), f"{rel}: {src}"
     assert seen >= 10                                                # the two gallery pages
+
+
+def test_readme_has_no_relative_address():
+    """The README is also the page of the package on PyPI, where a relative link or image leads nowhere."""
+    import re
+    text = (ROOT / "README.md").read_text()
+    urls = re.findall(r"\]\(([^)]+)\)", text) + re.findall(r'(?:src|href)="([^"]+)"', text)
+    assert urls and [u for u in urls if not re.match(r"(https?:|#)", u)] == []

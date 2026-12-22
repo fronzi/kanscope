@@ -2,7 +2,7 @@
 # # 12. Uniqueness: what is proved, and how to check a network
 #
 # Chapter 11 used `prune_to_unique`, which does everything in one call. This chapter shows the tools it is made of,
-# one at a time. They are in the development version only, and they are experimental.
+# one at a time. They are in the pre-release only (`pip install --pre kanscope`), and they are experimental.
 #
 # The question is: **is this network the only way to write its function?** Chapter 2 removed the easy part of the
 # freedom (the gauge). What is left is the hard part: two networks that are not gauge copies of each other and still

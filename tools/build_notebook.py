@@ -50,13 +50,13 @@ of figure. It is the manual ({site}/manual/) in one file, plus two chapters that
 |---|---|---|
 {rows}
 
-**Before you start.** Chapters 11 to 13 use functions of the development version (beta), which are experimental:
+**Before you start.** Chapters 11 to 13 use functions of the pre-release 0.2.0b1 (beta), which are experimental:
 
 ```bash
-pip install "kanscope @ git+https://github.com/fronzi/kanscope"
+pip install --pre kanscope
 ```
 
-The other chapters also run with the released version (`pip install kanscope`).
+The other chapters also run with the stable version (`pip install kanscope`).
 
 **How this notebook is made.** It is built by `tools/build_notebook.py`, which runs every cell from top to bottom
 and stores the real output. Nothing in an output is typed by hand. The whole notebook takes a few minutes on a laptop.

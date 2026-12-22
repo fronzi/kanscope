@@ -13,8 +13,8 @@ shows the two kinds of pruning in the library, on small examples with a known an
 Both return the new network and a **path**: the list of steps, each with the change it made to the function.
 You never have to trust one threshold: you can look at the whole path and pick another point.
 
-**These functions are only in the development version (beta 0.2.0b1). They are experimental.** Install it with
-`pip install "kanscope @ git+https://github.com/fronzi/kanscope"`.
+**These functions are in the pre-release 0.2.0b1, not in the stable version. They are experimental.** Install it with
+`pip install --pre kanscope`.
 
 All the code on this page runs in about one minute on a laptop.
 

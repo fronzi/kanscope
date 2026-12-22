@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import build_notebook  # noqa: E402
+build_notebook = pytest.importorskip("build_notebook")              # not in the source package: these tests need the repository
 
 EXTRA = sorted((ROOT / "examples" / "tutorial").glob("[0-9]*.py"))
 

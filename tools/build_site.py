@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "https://github.com/fronzi/kanscope"
 BRANCH = "main"
 PACKAGE = "kanscope"
-RELEASED = "0.1.2"
+RELEASED = "0.1.3"
 # Modules that are not in the released version (RELEASED). The reference lists them apart. tests/test_site.py checks
 # that every module is either here or in the released list of the reference page, so a new module cannot be forgotten.
 BETA_ONLY = ("alignment", "anchor", "curvature", "losses", "prune", "regularise", "resample", "starts", "uniqueness",
@@ -74,6 +74,7 @@ def sources(root: Path = ROOT) -> dict[str, str]:
 def rewrite(text: str, source: str, target: str, mapping: dict[str, str], root: Path = ROOT, limits: str = LIMITS) -> str:
     """The text of repository file `source`, with its links changed for its new place `target` in the site."""
     prefix = f"{REPOSITORY}/blob/{BRANCH}/"
+    raw = REPOSITORY.replace("https://github.com/", "https://raw.githubusercontent.com/") + f"/{BRANCH}/"
     here = posixpath.dirname(target) or "."
 
     def place(url: str) -> str | None:
@@ -82,6 +83,10 @@ def rewrite(text: str, source: str, target: str, mapping: dict[str, str], root: 
         anchor = "#" + anchor if anchor else ""
         if url.startswith(prefix):
             path = url[len(prefix):]
+        elif url.startswith(raw):                                   # an image of this repository, written in full so that
+            path = url[len(raw):]                                   # it also shows on PyPI: use the copy in the site
+            if path not in mapping:
+                return None
         elif not url or re.match(r"[a-z][a-z0-9+.-]*:", url):
             return None                                             # an anchor of the same page, or another site
         elif source.startswith("docs/site/"):                       # written for the site: addresses are site addresses
@@ -166,7 +171,7 @@ def reference_page(module: str, root: Path = ROOT) -> str:
     def public(nodes):
         return [n for n in nodes if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and not n.name.startswith("_")]
 
-    beta = (f'!!! warning "Only in the beta"\n    This module is not in the released version ({RELEASED}).\n\n'
+    beta = (f'!!! warning "Only in the beta"\n    This module is not in the stable version ({RELEASED}). It is in the pre-release: `pip install --pre {PACKAGE}`.\n\n'
             if module in BETA_ONLY else "")
     parts = [f"# `{PACKAGE}.{module}`\n\n{beta}{text(tree)}"]
     for node in public(tree.body):
@@ -232,10 +237,10 @@ def reference_index(root: Path = ROOT) -> str:
         return "\n".join(["| module | what it holds |", "|---|---|"] + rows)
 
     return (f"# Reference\n\nEvery public function and class, by module, with its docstring. The names used most are also "
-            f"available as `{PACKAGE}.<name>` (for example `ks.sobol`).\n\n## In the released version ({RELEASED})\n\n"
+            f"available as `{PACKAGE}.<name>` (for example `ks.sobol`).\n\n## In the stable version ({RELEASED})\n\n"
             f"These modules exist in {RELEASED}. Some of their functions gained options in the beta: the "
             f"[changelog](../changelog.md) says which.\n\n{table([m for m in mods if m not in BETA_ONLY])}\n\n"
-            f"## Only in the beta (not released)\n\nNot in `pip install {PACKAGE}`. Several are experimental: their measured "
+            f"## Only in the beta (pre-release)\n\nNot in `pip install {PACKAGE}`: they need `pip install --pre {PACKAGE}`. Several are experimental: their measured "
             f"limits are in the [changelog](../changelog.md).\n\n{table([m for m in mods if m in BETA_ONLY])}\n")
 
 

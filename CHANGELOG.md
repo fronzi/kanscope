@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.2.0b1 (2026-12-23, pre-release)
+A pre-release: `pip install --pre kanscope`. The stable version is 0.1.3, which `pip install kanscope` still gives.
+It contains everything of 0.1.2 and 0.1.3. Several of the new functions are experimental; their measured limits are stated below.
+
+Documentation
+- Manual: chapter 11 on the two kinds of pruning, with figures.
+- `examples/kanscope_tutorial.ipynb`: the whole library in one notebook, built by running its cells (`tools/build_notebook.py`).
+- Web site: https://fronzi.github.io/kanscope/, built from the files of the repository (`tools/build_site.py`).
+
 New, experimental: `kanscope.uniqueness`, for networks [n, m, 1]. Defaults of existing functions are unchanged.
 - `uniqueness_regime(widths)`: what is proved about global uniqueness for the architecture (unique up to gauge for n >= 2m under
   hypotheses H2, H3; exact counterexamples below). From a manuscript that is not yet published.
@@ -27,7 +35,6 @@ New, experimental: `kanscope.prune`. Every function returns the network and a `P
 - `polish` refuses networks with removed edges (not supported yet).
 Not done: threshold from ensembles and trust test (waiting for a separate study), several outputs, validation on noisy or real data.
 
-## 0.2.0b1 (beta, 2026-12-04, not released)
 Defaults of 0.1.1 are unchanged: `ks.fit`, `LaplacePosterior.edge` and `symbolic_posterior` give the same numbers unless a new option is used.
 
 Correction of a defect (opt-in)
@@ -65,6 +72,11 @@ New, experimental
 - `input_importance` documented as a diagnostic only.
 - Note on `canonicalize`: on one- and two-node benchmark models it equalled, to 2e-14, a four-line normalisation
   (centre, unit-variance nodes, sign, sort). Its node order is unstable between refits.
+
+## 0.1.3 (2026-12-22)
+Documentation only. The code is identical to 0.1.2: no function, default or result changes.
+- The README links the documentation site, https://fronzi.github.io/kanscope/.
+- README and theory note: editorial changes.
 
 ## 0.1.2 (2026-12-05)
 Corrections that follow an external review of the article. Defaults of 0.1.1 are unchanged; everything new is an
